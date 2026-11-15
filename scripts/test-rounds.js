@@ -96,7 +96,7 @@ async function testAll() {
   // 6.5. Test Round 2 (Forensics Ledger & Checkpoints)
   console.log("=== Testing Round 2 (On-Chain Forensics Investigation) ===");
   const r2Answers = [
-    { id: "c1", ans: "0xdeadBEEF8928372b6471448b11162491aD46dEAd" },
+    { id: "c1", ans: "0x1111979b0c609A5a8C6734125b0451C2e591DA3b" },
     { id: "c2", ans: "ZERO_DAY_BREACH" },
     { id: "c3", ans: "0x77776a9117b2b73010b91e7041f0212dbd1c7777" },
     { id: "c4", ans: "0x8888c39e240a1b244793fdf6c63a76bbd5068888" },
@@ -125,7 +125,7 @@ async function testAll() {
   const tAltData = await tAltRes.json();
   const altTeamId = tAltData.team.id;
   const altAnswers = [
-    { id: "c1", ans: "Account 1" },
+    { id: "c1", ans: "Victim" },
     { id: "c2", ans: "ZERO_DAY_BREACH" },
     { id: "c3", ans: "Account 3" },
     { id: "c4", ans: "Account 4" },

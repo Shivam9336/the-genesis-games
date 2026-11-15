@@ -249,31 +249,32 @@ export const FORENSICS_TRANSACTIONS: ForensicsTx[] = [
 export const FORENSICS_CHECKPOINTS = [
   {
     id: "c1",
-    title: "Checkpoint 1: The Heist Infiltrator",
-    prompt: "Find the wallet address (0x...) of Account 1, which drained the 1,000,000 CLUB tokens from Victim.",
-    placeholder: "0x... or Account 1",
+    title: "Checkpoint 1: The Heist Victim",
+    prompt: "A massive zero-day exploit occurred on-chain. From whose account was the 1,000,000 CLUB stolen? Enter the victim's wallet or contract address (0x...).",
+    placeholder: "0x... or Victim",
     points: 200,
     acceptedAnswers: [
-      "0xdeadBEEF8928372b6471448b11162491aD46dEAd".toLowerCase(),
-      "0xdeadBEEF8928372b6471448b11162491aD46dEAd",
-      "account 1",
-      "account1",
-      "1",
+      "0x1111979b0c609A5a8C6734125b0451C2e591DA3b".toLowerCase(),
+      "0x1111979b0c609A5a8C6734125b0451C2e591DA3b",
+      "victim",
+      "victim vault",
+      "victim account",
+      "genesis protocol",
     ],
   },
   {
     id: "c2",
     title: "Checkpoint 2: The Secret Hex Code",
-    prompt: "Decode the hex Input Data inside the heist transaction from Victim to Account 1 and enter the secret phrase.",
-    placeholder: "SECRET_CODE...",
+    prompt: "Inspect the 1,000,000 CLUB heist transaction. Decode the hex Input Data (calldata) and enter the secret phrase left in the transaction.",
+    placeholder: "SECRET_PHRASE...",
     points: 200,
     acceptedAnswers: ["ZERO_DAY_BREACH"],
   },
   {
     id: "c3",
     title: "Checkpoint 3: The Obfuscation Pool",
-    prompt: "Account 1 sent tokens to 4 different accounts (including dust transfers to Account 5, 6, 7). Find the address (0x...) of Account 3 that received the massive 950,000 CLUB deposit.",
-    placeholder: "0x... or Account 3",
+    prompt: "Account 1 sent tokens to 4 different accounts. Find the wallet or contract address (0x...) that received the massive 950,000 CLUB deposit.",
+    placeholder: "0x...",
     points: 200,
     acceptedAnswers: [
       "0x77776a9117b2b73010b91e7041f0212dbd1c7777".toLowerCase(),
@@ -286,8 +287,8 @@ export const FORENSICS_CHECKPOINTS = [
   {
     id: "c4",
     title: "Checkpoint 4: The Syndicate Cut",
-    prompt: "Account 3 swapped the CLUB tokens on a DEX and disbursed a 20% cut (190,000 SHADOW) to Account 4. Enter Account 4's wallet address (0x...).",
-    placeholder: "0x... or Account 4",
+    prompt: "Account 3 swapped the CLUB tokens on a DEX and disbursed a 20% cut to someone. Enter that recipient's wallet address (0x...).",
+    placeholder: "0x...",
     points: 200,
     acceptedAnswers: [
       "0x8888c39e240a1b244793fdf6c63a76bbd5068888".toLowerCase(),
@@ -300,7 +301,7 @@ export const FORENSICS_CHECKPOINTS = [
   {
     id: "c5",
     title: "Checkpoint 5: Gas Sponsor True Identity (ENS)",
-    prompt: "Before the heist, Account 2 funded Account 1 with 2.50 ETH. Inspect that transaction and identify Account 2's true ENS domain name.",
+    prompt: "Before the heist, someone funded Account 1 with some ETH. Inspect that transaction and identify the true ENS domain name of that funding account.",
     placeholder: "name.eth",
     points: 200,
     acceptedAnswers: [

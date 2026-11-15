@@ -1,0 +1,27 @@
+{
+  "system": {
+    "currentRound": "LOBBY",
+    "isLocked": false,
+    "timer": {
+      "durationSeconds": 1200,
+      "startedAt": null,
+      "pausedRemaining": 1200,
+      "isRunning": false
+    },
+    "round3Settled": false,
+    "round4Puzzle1Settled": false,
+    "round4Puzzle2Settled": false,
+    "announcement": "Contest staging online. Waiting for round activation."
+  },
+  "teams": {},
+  "activityFeed": [
+    {
+      "id": "act_init",
+      "timestamp": 1794727197302,
+      "teamName": "System",
+      "action": "Contest platform deployed.",
+      "pointsAdded": 0,
+      "round": "LOBBY"
+    }
+  ]
+}

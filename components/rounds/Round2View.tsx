@@ -12,14 +12,10 @@ import {
   ShieldAlert,
   ArrowRight,
   Eye,
-  ExternalLink,
   Clock,
   Sparkles,
   Layers,
-  ChevronRight,
-  ArrowDownLeft,
-  ArrowUpRight,
-  ListFilter,
+  AlertTriangle,
   Info,
 } from "lucide-react";
 import { Team } from "@/lib/types";
@@ -38,14 +34,11 @@ interface Round2ViewProps {
 }
 
 export default function Round2View({ team, onRefreshTeam, isLocked }: Round2ViewProps) {
-  // Explorer view mode: "ALL" shows all incident transactions; "WALLET" shows filtered by selected wallet
-  const [viewMode, setViewMode] = useState<"ALL" | "WALLET">("ALL");
-  const [currentAddress, setCurrentAddress] = useState<string>("0x1111979b0c609A5a8C6734125b0451C2e591DA3b");
   const [selectedTx, setSelectedTx] = useState<ForensicsTx | null>(null);
   const [hexDecoded, setHexDecoded] = useState<boolean>(true);
   const [copiedText, setCopiedText] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState<string>("" );
-  const [highlightedTxHash, setHighlightedTxHash] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [selectedFilter, setSelectedFilter] = useState<string>("ALL");
 
   // Checkpoints state
   const [answers, setAnswers] = useState<{ [key: string]: string }>({
@@ -64,44 +57,6 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
     navigator.clipboard.writeText(text);
     setCopiedText(text);
     setTimeout(() => setCopiedText(null), 2000);
-  };
-
-  const handleSelectWallet = (addr: string) => {
-    setCurrentAddress(addr);
-    setViewMode("WALLET");
-    setSelectedTx(null);
-  };
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const query = searchQuery.trim();
-    if (!query) return;
-
-    // 1. Check if matching Tx Hash
-    const foundTx = FORENSICS_TRANSACTIONS.find(
-      (tx) => tx.hash.toLowerCase() === query.toLowerCase()
-    );
-    if (foundTx) {
-      setSelectedTx(foundTx);
-      return;
-    }
-
-    // 2. Check if matching ENS name
-    if (query.toLowerCase() === "moriarty.eth") {
-      handleSelectWallet("0x3333f286810aBc029A844B1c2D3e9811C8763333");
-      return;
-    }
-
-    // 3. Check if matching address
-    const matchedAddr = Object.keys(FORENSICS_ADDRESSES).find(
-      (addr) => addr.toLowerCase() === query.toLowerCase()
-    );
-    if (matchedAddr) {
-      handleSelectWallet(matchedAddr);
-      return;
-    }
-
-    alert("Address or Tx Hash not found in simulated block explorer ledger.");
   };
 
   const handleVerifyCheckpoint = async (checkpointId: string) => {
@@ -149,416 +104,276 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
     }
   };
 
-  const addressData = FORENSICS_ADDRESSES[currentAddress] || {
-    address: currentAddress,
-    label: "External Account",
-    ethBalance: "0.00 ETH",
-    tokens: {},
-    isContract: false,
-  };
-
-  // Determine which transactions to display
-  const displayedTxs =
-    viewMode === "ALL"
-      ? FORENSICS_TRANSACTIONS
-      : FORENSICS_TRANSACTIONS.filter(
-          (tx) =>
-            tx.from.toLowerCase() === currentAddress.toLowerCase() ||
-            tx.to.toLowerCase() === currentAddress.toLowerCase()
-        );
-
   const getAddressLabel = (addr: string) => {
     return FORENSICS_ADDRESSES[addr]?.label || addr;
   };
 
-  const getMethodBadge = (method: string) => {
-    if (method.includes("drain")) {
-      return (
-        <span className="px-2.5 py-1 rounded-lg bg-rose-950/80 text-rose-300 border border-rose-500/50 font-bold text-xs">
-          drainTokens()
-        </span>
-      );
+  // Filter transactions based on search query or selected quick-filter
+  const filteredTxs = FORENSICS_TRANSACTIONS.filter((tx) => {
+    if (selectedFilter !== "ALL") {
+      const matchFrom = tx.from.toLowerCase() === selectedFilter.toLowerCase();
+      const matchTo = tx.to.toLowerCase() === selectedFilter.toLowerCase();
+      if (!matchFrom && !matchTo) return false;
     }
-    if (method.includes("Mixer")) {
-      return (
-        <span className="px-2.5 py-1 rounded-lg bg-purple-950/80 text-purple-300 border border-purple-500/50 font-bold text-xs">
-          depositToMixer()
-        </span>
-      );
-    }
-    if (method.includes("Cut")) {
-      return (
-        <span className="px-2.5 py-1 rounded-lg bg-indigo-950/80 text-indigo-300 border border-indigo-500/50 font-bold text-xs">
-          disburseCut()
-        </span>
-      );
-    }
+
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase().trim();
+    const fromLabel = getAddressLabel(tx.from).toLowerCase();
+    const toLabel = getAddressLabel(tx.to).toLowerCase();
     return (
-      <span className="px-2.5 py-1 rounded-lg bg-sky-950/80 text-sky-300 border border-sky-500/50 font-bold text-xs">
-        transfer()
-      </span>
+      tx.hash.toLowerCase().includes(q) ||
+      tx.from.toLowerCase().includes(q) ||
+      tx.to.toLowerCase().includes(q) ||
+      fromLabel.includes(q) ||
+      toLabel.includes(q) ||
+      (tx.inputDataDecoded && tx.inputDataDecoded.toLowerCase().includes(q)) ||
+      (tx.tokenAmount && tx.tokenAmount.toLowerCase().includes(q))
     );
-  };
+  });
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 font-mono animate-fadeIn text-sm md:text-base">
-      {/* Top Header Banner */}
-      <div className="p-5 md:p-6 rounded-2xl bg-[#0e121d] border border-slate-700/80 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <span className="text-xs px-3 py-1 rounded-full bg-sky-950 text-sky-300 border border-sky-500/40 font-bold uppercase tracking-wider">
-              Round 02
-            </span>
-            <h1 className="text-2xl font-bold text-white tracking-wide">ON-CHAIN FORENSICS</h1>
-          </div>
-          <p className="text-sm text-slate-300 mt-1.5 leading-relaxed">
-            Investigate the 1,000,000 CLUB token heist across the Genesis Explorer ledger and complete the 5 checkpoints.
-          </p>
-        </div>
-
-        {/* Quick Jump Suspects Bar */}
-        <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-black/60 border border-slate-800 text-xs">
-          <span className="text-slate-400 font-bold flex items-center gap-1.5 px-1">
-            <Sparkles className="w-4 h-4 text-amber-400" /> Jump to Wallet:
-          </span>
-          <button
-            onClick={() => handleSelectWallet("0x1111979b0c609A5a8C6734125b0451C2e591DA3b")}
-            className={`px-3 py-1.5 rounded-lg border font-bold transition-all ${
-              viewMode === "WALLET" && currentAddress === "0x1111979b0c609A5a8C6734125b0451C2e591DA3b"
-                ? "bg-sky-600 text-white border-sky-400 shadow-glowSky"
-                : "bg-sky-950/60 hover:bg-sky-900/60 text-sky-300 border-sky-500/30"
-            }`}
-          >
-            Victim Vault
-          </button>
-          <button
-            onClick={() => handleSelectWallet("0xdeadBEEF8928372b6471448b11162491aD46dEAd")}
-            className={`px-3 py-1.5 rounded-lg border font-bold transition-all ${
-              viewMode === "WALLET" && currentAddress === "0xdeadBEEF8928372b6471448b11162491aD46dEAd"
-                ? "bg-rose-600 text-white border-rose-400 shadow-glowRose"
-                : "bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 border-rose-500/30"
-            }`}
-          >
-            Hacker Main
-          </button>
-          <button
-            onClick={() => handleSelectWallet("0x77776a9117b2b73010b91e7041f0212dbd1c7777")}
-            className={`px-3 py-1.5 rounded-lg border font-bold transition-all ${
-              viewMode === "WALLET" && currentAddress === "0x77776a9117b2b73010b91e7041f0212dbd1c7777"
-                ? "bg-purple-600 text-white border-purple-400 shadow-glowPurple"
-                : "bg-purple-950/60 hover:bg-purple-900/60 text-purple-300 border-purple-500/30"
-            }`}
-          >
-            Tornado Mixer
-          </button>
-          <button
-            onClick={() => handleSelectWallet("0x8888c39e240a1b244793fdf6c63a76bbd5068888")}
-            className={`px-3 py-1.5 rounded-lg border font-bold transition-all ${
-              viewMode === "WALLET" && currentAddress === "0x8888c39e240a1b244793fdf6c63a76bbd5068888"
-                ? "bg-indigo-600 text-white border-indigo-400 shadow-glowIndigo"
-                : "bg-indigo-950/60 hover:bg-indigo-900/60 text-indigo-300 border-indigo-500/30"
-            }`}
-          >
-            Accomplice
-          </button>
-          <button
-            onClick={() => handleSelectWallet("0x3333f286810aBc029A844B1c2D3e9811C8763333")}
-            className={`px-3 py-1.5 rounded-lg border font-bold transition-all ${
-              viewMode === "WALLET" && currentAddress === "0x3333f286810aBc029A844B1c2D3e9811C8763333"
-                ? "bg-emerald-600 text-white border-emerald-400 shadow-glowEmerald"
-                : "bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border-emerald-500/30"
-            }`}
-          >
-            moriarty.eth
-          </button>
-        </div>
-      </div>
-
-      {/* Visual Heist Incident Roadmap */}
-      <div className="p-5 md:p-6 rounded-2xl bg-[#0e121d] border border-slate-700/80 shadow-lg space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-amber-400 flex items-center gap-2 uppercase tracking-wider">
-            <Layers className="w-4 h-4 text-amber-400" /> Chronological Heist Flow Diagram (Click any step to inspect)
-          </span>
-          <span className="text-xs text-slate-400 font-mono">5 Major Incident Stages</span>
-        </div>
-
-        {/* Visual Stepper Roadmap */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
-          {/* Step 1 */}
-          <div
-            onClick={() => {
-              setHighlightedTxHash("0xTx0001874628193847291028471029384719283746192837461928374619283746");
-              setViewMode("ALL");
-            }}
-            className="p-3.5 rounded-xl bg-black/50 border border-slate-800 hover:border-emerald-500/50 cursor-pointer transition-all space-y-1.5"
-          >
-            <span className="text-[11px] font-bold text-emerald-400 block font-mono">STEP 1: GAS FUNDING</span>
-            <div className="font-bold text-white text-xs truncate">moriarty.eth</div>
-            <div className="text-emerald-300 text-xs font-mono font-bold">── 2.50 ETH ──▶</div>
-            <div className="text-slate-300 text-xs truncate">Hacker Main</div>
-          </div>
-
-          {/* Step 2 */}
-          <div
-            onClick={() => {
-              setHighlightedTxHash("0xTx9a4b1c8e7f223100dfac892716301bbac4910283c748261904a6217482910fa");
-              setViewMode("ALL");
-            }}
-            className="p-3.5 rounded-xl bg-black/50 border border-slate-800 hover:border-rose-500/50 cursor-pointer transition-all space-y-1.5"
-          >
-            <span className="text-[11px] font-bold text-rose-400 block font-mono">STEP 2: THE HEIST</span>
-            <div className="font-bold text-white text-xs truncate">Hacker Main</div>
-            <div className="text-rose-400 text-xs font-mono font-bold">── Drains 1M CLUB ──▶</div>
-            <div className="text-slate-300 text-xs truncate">Victim Vault</div>
-          </div>
-
-          {/* Step 3 */}
-          <div
-            onClick={() => {
-              setHighlightedTxHash("0xTx1001aaccb12398471928374619283746192837461928374619283746192837aa");
-              setViewMode("ALL");
-            }}
-            className="p-3.5 rounded-xl bg-black/50 border border-slate-800 hover:border-slate-500 cursor-pointer transition-all space-y-1.5"
-          >
-            <span className="text-[11px] font-bold text-slate-400 block font-mono">STEP 3: DECOY DUST</span>
-            <div className="font-bold text-white text-xs truncate">Hacker Main</div>
-            <div className="text-slate-400 text-xs font-mono font-bold">── 50,000 CLUB ──▶</div>
-            <div className="text-slate-300 text-xs truncate">3 Decoy Wallets</div>
-          </div>
-
-          {/* Step 4 */}
-          <div
-            onClick={() => {
-              setHighlightedTxHash("0xTx7777mix888839218293847291028374619283746192837461928374619283777");
-              setViewMode("ALL");
-            }}
-            className="p-3.5 rounded-xl bg-black/50 border border-slate-800 hover:border-purple-500/50 cursor-pointer transition-all space-y-1.5"
-          >
-            <span className="text-[11px] font-bold text-purple-400 block font-mono">STEP 4: PRIVACY MIXER</span>
-            <div className="font-bold text-white text-xs truncate">Hacker Main</div>
-            <div className="text-purple-300 text-xs font-mono font-bold">── 950,000 CLUB ──▶</div>
-            <div className="text-slate-300 text-xs truncate">Tornado Mixer</div>
-          </div>
-
-          {/* Step 5 */}
-          <div
-            onClick={() => {
-              setHighlightedTxHash("0xTx8888split9999128374619283746192837461928374619283746192837461988");
-              setViewMode("ALL");
-            }}
-            className="p-3.5 rounded-xl bg-black/50 border border-slate-800 hover:border-indigo-500/50 cursor-pointer transition-all space-y-1.5"
-          >
-            <span className="text-[11px] font-bold text-indigo-400 block font-mono">STEP 5: SYNDICATE CUT</span>
-            <div className="font-bold text-white text-xs truncate">Tornado Mixer</div>
-            <div className="text-indigo-300 text-xs font-mono font-bold">── 190,000 SHADOW ──▶</div>
-            <div className="text-slate-300 text-xs truncate">Accomplice Wallet</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Split Grid: 75% Block Explorer + 25% Checkpoints Sidebar */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column (8 cols): Explorer & Transaction Table */}
-        <div className="lg:col-span-8 space-y-5">
-          {/* Search Bar */}
-          <form onSubmit={handleSearch} className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <Search className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by Address (0x...), Tx Hash, or ENS name (moriarty.eth)..."
-                className="w-full pl-11 pr-4 py-3 bg-[#0e121d] border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 font-mono focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none transition-all"
-              />
+      {/* 1. Clear Incident Briefing Card */}
+      <div className="p-6 rounded-2xl bg-gradient-to-b from-[#141828] to-[#0e121d] border border-sky-500/40 shadow-2xl space-y-4">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-rose-950/80 border border-rose-500/50 flex items-center justify-center text-rose-400">
+              <AlertTriangle className="w-5 h-5 animate-pulse" />
             </div>
-            <button
-              type="submit"
-              className="px-5 py-3 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-sm font-bold transition-all shadow-glowSky"
-            >
-              Search
-            </button>
-          </form>
+            <div>
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-rose-950 text-rose-300 border border-rose-500/40 font-bold uppercase tracking-wider">
+                INCIDENT REPORT &bull; CRIME IN PROGRESS
+              </span>
+              <h2 className="text-xl md:text-2xl font-black text-white tracking-wide mt-0.5">
+                WHAT HAPPENED: THE 1,000,000 CLUB TOKEN HEIST
+              </h2>
+            </div>
+          </div>
 
-          {/* Table Scope Selector Tabs */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-[#0e121d] border border-slate-700/80 rounded-2xl">
-            <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/60 border border-slate-800 text-xs">
+            <Clock className="w-4 h-4 text-amber-400" />
+            <span className="text-slate-300 font-semibold">Incident Block: #18491035</span>
+          </div>
+        </div>
+
+        {/* Narrative Description: Simple & Clear */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs md:text-sm">
+          <div className="p-4 rounded-xl bg-black/50 border border-slate-800 space-y-1.5">
+            <span className="text-xs font-bold text-rose-400 flex items-center gap-1.5">
+              1. THE VICTIM & THE LOSS
+            </span>
+            <p className="text-slate-300 leading-relaxed">
+              The <strong className="text-white">Victim Vault Treasury</strong> holding genesis community funds was compromised in a zero-day exploit. Exactly <strong className="text-rose-400 font-bold">1,000,000 CLUB tokens</strong> were stolen in a single transaction.
+            </p>
+            <div className="pt-1 flex items-center gap-1.5 font-mono text-xs text-sky-400">
+              <span>Victim Address: 0x1111...DA3b</span>
               <button
-                onClick={() => {
-                  setViewMode("ALL");
-                  setHighlightedTxHash(null);
-                }}
-                className={`px-4 py-2 rounded-xl text-xs md:text-sm font-bold transition-all flex items-center gap-2 ${
-                  viewMode === "ALL"
+                onClick={() => handleCopy("0x1111979b0c609A5a8C6734125b0451C2e591DA3b")}
+                className="hover:text-white"
+                title="Copy Address"
+              >
+                {copiedText === "0x1111979b0c609A5a8C6734125b0451C2e591DA3b" ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-black/50 border border-slate-800 space-y-1.5">
+            <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+              2. THE ATTACKER & DECOYS
+            </span>
+            <p className="text-slate-300 leading-relaxed">
+              An exploiter wallet (<strong className="text-white">Hacker Main</strong>) executed the breach. To confuse mempool trackers, the hacker sent small dust transfers (15k–20k CLUB) to 3 decoy wallets before laundering the rest.
+            </p>
+            <div className="pt-1 flex items-center gap-1.5 font-mono text-xs text-amber-300">
+              <span>Hacker: 0xdeadBEEF...dEAd</span>
+              <button
+                onClick={() => handleCopy("0xdeadBEEF8928372b6471448b11162491aD46dEAd")}
+                className="hover:text-white"
+                title="Copy Address"
+              >
+                {copiedText === "0xdeadBEEF8928372b6471448b11162491aD46dEAd" ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-black/50 border border-slate-800 space-y-1.5">
+            <span className="text-xs font-bold text-purple-400 flex items-center gap-1.5">
+              3. LAUNDERING & SYNDICATE CUT
+            </span>
+            <p className="text-slate-300 leading-relaxed">
+              The hacker routed <strong className="text-white">950,000 CLUB (95%)</strong> into a <strong className="text-purple-400">Tornado Privacy Mixer</strong>. The mixer swapped tokens on a DEX and sent a 20% cut (<strong className="text-indigo-400 font-bold">190,000 SHADOW</strong>) to an accomplice.
+            </p>
+            <div className="pt-1 flex items-center gap-1.5 font-mono text-xs text-purple-300">
+              <span>Mixer: 0x7777...7777</span>
+              <button
+                onClick={() => handleCopy("0x77776a9117b2b73010b91e7041f0212dbd1c7777")}
+                className="hover:text-white"
+                title="Copy Address"
+              >
+                {copiedText === "0x77776a9117b2b73010b91e7041f0212dbd1c7777" ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Investigator Mission Guide */}
+        <div className="p-3.5 rounded-xl bg-[#141824] border border-sky-500/30 flex items-center justify-between gap-4 text-xs md:text-sm">
+          <div className="flex items-center gap-2">
+            <Info className="w-4 h-4 text-sky-400 flex-shrink-0" />
+            <span className="text-slate-200">
+              <strong className="text-sky-300">Your Objective:</strong> Use the verified on-chain transaction ledger below to trace the funds step-by-step and answer the 5 investigation checkpoints on the right.
+            </span>
+          </div>
+          <span className="text-amber-400 font-bold font-mono flex-shrink-0">
+            5 Checkpoints &bull; 1,000 Pts Max
+          </span>
+        </div>
+      </div>
+
+      {/* Main Split Layout: 8 cols (Transactions Ledger) + 4 cols (Checkpoints) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Column (8 cols): Complete On-Chain Transaction Ledger */}
+        <div className="lg:col-span-8 space-y-4">
+          {/* Quick Filter Bar & Search */}
+          <div className="p-4 rounded-2xl bg-[#0e121d] border border-slate-700/80 flex flex-wrap items-center justify-between gap-3 text-xs md:text-sm">
+            {/* Quick Wallet Filter Buttons */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-slate-400 font-bold px-1 flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Filter:
+              </span>
+              <button
+                onClick={() => setSelectedFilter("ALL")}
+                className={`px-3 py-1.5 rounded-xl font-bold transition-all ${
+                  selectedFilter === "ALL"
                     ? "bg-sky-600 text-white shadow-glowSky"
                     : "bg-[#141824] text-slate-400 hover:text-white"
                 }`}
               >
-                <Layers className="w-4 h-4" />
-                <span>🌐 All Heist Transactions (Complete Ledger)</span>
+                All 7 Transactions
               </button>
-
               <button
-                onClick={() => setViewMode("WALLET")}
-                className={`px-4 py-2 rounded-xl text-xs md:text-sm font-bold transition-all flex items-center gap-2 ${
-                  viewMode === "WALLET"
-                    ? "bg-indigo-600 text-white shadow-glowIndigo"
-                    : "bg-[#141824] text-slate-400 hover:text-white"
+                onClick={() => setSelectedFilter("0x1111979b0c609A5a8C6734125b0451C2e591DA3b")}
+                className={`px-3 py-1.5 rounded-xl font-bold transition-all ${
+                  selectedFilter === "0x1111979b0c609A5a8C6734125b0451C2e591DA3b"
+                    ? "bg-sky-600 text-white shadow-glowSky"
+                    : "bg-sky-950/60 text-sky-300 hover:bg-sky-900/60"
                 }`}
               >
-                <Wallet className="w-4 h-4" />
-                <span>💼 Filtered by Wallet: {addressData.label.split(" ")[0]}</span>
+                Victim Vault
+              </button>
+              <button
+                onClick={() => setSelectedFilter("0xdeadBEEF8928372b6471448b11162491aD46dEAd")}
+                className={`px-3 py-1.5 rounded-xl font-bold transition-all ${
+                  selectedFilter === "0xdeadBEEF8928372b6471448b11162491aD46dEAd"
+                    ? "bg-rose-600 text-white shadow-glowRose"
+                    : "bg-rose-950/60 text-rose-300 hover:bg-rose-900/60"
+                }`}
+              >
+                Hacker Main
+              </button>
+              <button
+                onClick={() => setSelectedFilter("0x77776a9117b2b73010b91e7041f0212dbd1c7777")}
+                className={`px-3 py-1.5 rounded-xl font-bold transition-all ${
+                  selectedFilter === "0x77776a9117b2b73010b91e7041f0212dbd1c7777"
+                    ? "bg-purple-600 text-white shadow-glowPurple"
+                    : "bg-purple-950/60 text-purple-300 hover:bg-purple-900/60"
+                }`}
+              >
+                Tornado Mixer
+              </button>
+              <button
+                onClick={() => setSelectedFilter("0x8888c39e240a1b244793fdf6c63a76bbd5068888")}
+                className={`px-3 py-1.5 rounded-xl font-bold transition-all ${
+                  selectedFilter === "0x8888c39e240a1b244793fdf6c63a76bbd5068888"
+                    ? "bg-indigo-600 text-white shadow-glowIndigo"
+                    : "bg-indigo-950/60 text-indigo-300 hover:bg-indigo-900/60"
+                }`}
+              >
+                Accomplice
               </button>
             </div>
 
-            {viewMode === "WALLET" && (
-              <button
-                onClick={() => setViewMode("ALL")}
-                className="text-xs text-sky-400 hover:underline font-bold"
-              >
-                &larr; Show All Transactions
-              </button>
-            )}
+            {/* Keyword Search Input */}
+            <div className="relative w-full sm:w-64">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search tx, memo, address..."
+                className="w-full pl-9 pr-3 py-1.5 bg-black/60 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 font-mono outline-none focus:border-sky-500"
+              />
+            </div>
           </div>
 
-          {/* Wallet Summary Card (Visible when in WALLET view mode) */}
-          {viewMode === "WALLET" && (
-            <div className="p-5 md:p-6 rounded-2xl bg-[#0e121d] border border-slate-700/80 shadow-lg space-y-4 animate-fadeIn">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-sky-950/80 border border-sky-500/40 flex items-center justify-center text-sky-400">
-                    <Wallet className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-base md:text-lg font-bold text-white flex items-center gap-2">
-                      {addressData.label}
-                      {addressData.tag && (
-                        <span className="text-xs px-2.5 py-0.5 rounded-full bg-sky-950 text-sky-300 border border-sky-500/40">
-                          {addressData.tag}
-                        </span>
-                      )}
-                    </h3>
-                    <div className="flex items-center gap-2 text-xs md:text-sm text-slate-400 mt-0.5 font-mono">
-                      <span className="break-all">{addressData.address}</span>
-                      <button
-                        onClick={() => handleCopy(addressData.address)}
-                        className="p-1 hover:text-white"
-                        title="Copy Address"
-                      >
-                        {copiedText === addressData.address ? (
-                          <Check className="w-4 h-4 text-emerald-400" />
-                        ) : (
-                          <Copy className="w-4 h-4" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => setViewMode("ALL")}
-                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition-colors"
-                >
-                  Clear Wallet Filter
-                </button>
-              </div>
-
-              {/* Balances */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3 rounded-xl bg-black/50 border border-slate-800">
-                  <span className="text-xs text-slate-400 block font-sans">ETH Balance</span>
-                  <span className="text-base font-bold text-white font-mono mt-0.5 block">
-                    {addressData.ethBalance}
-                  </span>
-                </div>
-
-                {Object.entries(addressData.tokens).map(([symbol, amt]) => (
-                  <div key={symbol} className="p-3 rounded-xl bg-black/50 border border-slate-800">
-                    <span className="text-xs text-slate-400 block font-sans">{symbol} Balance</span>
-                    <span className="text-base font-bold text-sky-400 font-mono mt-0.5 block truncate">
-                      {amt} {symbol}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              {addressData.notes && (
-                <div className="text-xs text-slate-300 bg-black/40 p-3 rounded-xl border border-slate-800">
-                  <strong className="text-sky-400">Registry Intelligence: </strong>
-                  {addressData.notes}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* THE CRYSTAL CLEAR TRANSACTION TABLE */}
+          {/* Clean Chronological Transactions Table */}
           <div className="rounded-2xl bg-[#0e121d] border border-slate-700/80 overflow-hidden shadow-2xl">
-            {/* Table Header Scope Banner */}
-            <div className="px-5 py-4 bg-[#141824] border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            {/* Table Header Banner */}
+            <div className="px-5 py-4 bg-[#141824] border-b border-slate-800 flex items-center justify-between">
               <div>
-                <span className="text-sm md:text-base font-bold text-white flex items-center gap-2">
+                <span className="font-bold text-white text-base flex items-center gap-2">
                   <Hash className="w-5 h-5 text-sky-400" />
-                  {viewMode === "ALL"
-                    ? "SHOWING: 🌐 ENTIRE HEIST INCIDENT LEDGER (All 7 On-Chain Transactions)"
-                    : `SHOWING: 💼 WALLET TRANSACTIONS FOR ${addressData.label.toUpperCase()} (${displayedTxs.length})`}
+                  CHRONOLOGICAL HEIST TRANSACTIONS ({filteredTxs.length})
                 </span>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Every transaction shows who sent it (FROM), who received it (TO), and exactly HOW MUCH was transferred.
-                </p>
+                <span className="text-xs text-slate-400 block mt-0.5">
+                  Clear step-by-step audit showing who sent funds (FROM), who received them (TO), and the exact AMOUNT.
+                </span>
               </div>
-
-              <span className="text-xs text-slate-400 font-mono">
-                Showing {displayedTxs.length} Transactions
-              </span>
             </div>
 
-            {/* True High-Contrast Data Table */}
+            {/* High-Contrast Clear Table */}
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
-                <thead className="bg-black/60 text-xs uppercase text-slate-400 border-b border-slate-800 font-bold tracking-wider">
+                <thead className="bg-black/60 text-xs uppercase text-slate-400 border-b border-slate-800 font-bold">
                   <tr>
-                    <th className="py-3.5 px-4 w-24">Tx # & Time</th>
-                    <th className="py-3.5 px-4">FROM (Sender)</th>
-                    <th className="py-3.5 px-2 text-center w-12">Flow</th>
-                    <th className="py-3.5 px-4">TO (Recipient)</th>
-                    <th className="py-3.5 px-4 text-emerald-400">HOW MUCH (Amount)</th>
-                    <th className="py-3.5 px-4">Method & Calldata</th>
-                    <th className="py-3.5 px-4 text-right">Action</th>
+                    <th className="py-4 px-4 w-28">Timeline</th>
+                    <th className="py-4 px-4">FROM (Sender)</th>
+                    <th className="py-4 px-2 text-center w-10">Flow</th>
+                    <th className="py-4 px-4">TO (Recipient)</th>
+                    <th className="py-4 px-4 text-emerald-400">HOW MUCH (Amount)</th>
+                    <th className="py-4 px-4">Input Data / Memo</th>
+                    <th className="py-4 px-4 text-right">Details</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800 font-mono text-sm">
-                  {displayedTxs.length === 0 ? (
+                  {filteredTxs.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="py-12 text-center text-slate-400 text-sm">
-                        No transactions found for this wallet.
+                        No transactions match the selected filter.
                       </td>
                     </tr>
                   ) : (
-                    displayedTxs.map((tx, idx) => {
-                      const isHighlighted = highlightedTxHash === tx.hash;
+                    filteredTxs.map((tx, idx) => {
                       const fromLabel = getAddressLabel(tx.from);
                       const toLabel = getAddressLabel(tx.to);
 
                       return (
                         <tr
                           key={tx.hash}
-                          className={`transition-colors ${
-                            isHighlighted
-                              ? "bg-amber-500/15 border-l-4 border-amber-400"
-                              : "hover:bg-white/[0.03]"
-                          }`}
+                          className="hover:bg-white/[0.03] transition-colors"
                         >
-                          {/* Col 1: Step # & Time */}
+                          {/* Col 1: Step & Timestamp */}
                           <td className="py-4 px-4 align-top">
-                            <span className="font-bold text-white text-xs block font-mono">
+                            <span className="font-black text-amber-400 text-xs block">
                               Tx #{idx + 1}
                             </span>
                             <span className="text-[11px] text-slate-400 block mt-0.5 whitespace-nowrap">
                               {tx.timestamp}
                             </span>
-                            <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-1">
-                              <span>{tx.hash.substring(0, 8)}...</span>
+                            <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-1 font-mono">
+                              <span>{tx.hash.substring(0, 6)}...</span>
                               <button
                                 onClick={() => handleCopy(tx.hash)}
                                 className="hover:text-white"
@@ -576,17 +391,17 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                           {/* Col 2: FROM (Sender) */}
                           <td className="py-4 px-4 align-top">
                             <div className="space-y-1">
-                              <span className="font-bold text-white text-sm block leading-snug">
+                              <span className="font-bold text-white text-sm block leading-tight">
                                 {fromLabel}
                               </span>
                               <div className="flex items-center gap-1.5 text-xs text-slate-400 font-mono">
-                                <span>
+                                <span className="text-slate-300">
                                   {tx.from.substring(0, 6)}...{tx.from.slice(-4)}
                                 </span>
                                 <button
                                   onClick={() => handleCopy(tx.from)}
                                   className="hover:text-white text-slate-400"
-                                  title="Copy Address"
+                                  title="Copy Sender Address"
                                 >
                                   {copiedText === tx.from ? (
                                     <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -594,20 +409,13 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                                     <Copy className="w-3.5 h-3.5" />
                                   )}
                                 </button>
-                                <button
-                                  onClick={() => handleSelectWallet(tx.from)}
-                                  className="text-[11px] px-1.5 py-0.5 rounded bg-[#141824] hover:bg-slate-700 text-sky-300 font-bold"
-                                  title="Filter transactions by this wallet"
-                                >
-                                  Filter
-                                </button>
                               </div>
                             </div>
                           </td>
 
                           {/* Col 3: Visual Flow Arrow */}
                           <td className="py-4 px-2 align-top text-center">
-                            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-800 text-amber-400 text-xs font-bold mt-1">
+                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-amber-400 text-xs font-bold mt-1">
                               ➔
                             </span>
                           </td>
@@ -615,30 +423,23 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                           {/* Col 4: TO (Recipient) */}
                           <td className="py-4 px-4 align-top">
                             <div className="space-y-1">
-                              <span className="font-bold text-sky-300 text-sm block leading-snug">
+                              <span className="font-bold text-sky-300 text-sm block leading-tight">
                                 {toLabel}
                               </span>
                               <div className="flex items-center gap-1.5 text-xs text-slate-400 font-mono">
-                                <span>
+                                <span className="text-slate-300">
                                   {tx.to.substring(0, 6)}...{tx.to.slice(-4)}
                                 </span>
                                 <button
                                   onClick={() => handleCopy(tx.to)}
                                   className="hover:text-white text-slate-400"
-                                  title="Copy Address"
+                                  title="Copy Recipient Address"
                                 >
                                   {copiedText === tx.to ? (
                                     <Check className="w-3.5 h-3.5 text-emerald-400" />
                                   ) : (
                                     <Copy className="w-3.5 h-3.5" />
                                   )}
-                                </button>
-                                <button
-                                  onClick={() => handleSelectWallet(tx.to)}
-                                  className="text-[11px] px-1.5 py-0.5 rounded bg-[#141824] hover:bg-slate-700 text-sky-300 font-bold"
-                                  title="Filter transactions by this wallet"
-                                >
-                                  Filter
                                 </button>
                               </div>
                             </div>
@@ -647,39 +448,41 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                           {/* Col 5: HOW MUCH (Amount Transferred) */}
                           <td className="py-4 px-4 align-top">
                             <div className="space-y-0.5">
-                              <span className="text-base md:text-lg font-black text-emerald-400 font-mono block">
+                              <span className="text-base md:text-lg font-black text-emerald-400 font-mono block whitespace-nowrap">
                                 {tx.tokenAmount || tx.value}
                               </span>
                               <span className="text-[11px] text-slate-400 block font-sans">
-                                Gas: {tx.gasPrice}
+                                {tx.method.split("(")[0]}()
                               </span>
                             </div>
                           </td>
 
-                          {/* Col 6: Method & Calldata Memo */}
-                          <td className="py-4 px-4 align-top space-y-1.5">
-                            <div>{getMethodBadge(tx.method)}</div>
-                            {tx.inputDataDecoded && (
-                              <div className="p-1.5 rounded-lg bg-black/60 border border-slate-800 text-xs text-amber-300 flex items-center justify-between gap-1.5">
-                                <span className="truncate max-w-[150px]">
-                                  &quot;{tx.inputDataDecoded}&quot;
-                                </span>
+                          {/* Col 6: Input Data / Plaintext Memo */}
+                          <td className="py-4 px-4 align-top">
+                            {tx.inputDataDecoded ? (
+                              <div className="p-2 rounded-xl bg-black/60 border border-amber-500/30 text-xs text-amber-300 flex items-center justify-between gap-2 max-w-[200px]">
+                                <div className="truncate">
+                                  <span className="text-[10px] text-slate-500 block uppercase font-sans">Decoded Memo:</span>
+                                  <span className="font-bold text-xs truncate block">&quot;{tx.inputDataDecoded}&quot;</span>
+                                </div>
                                 <button
                                   onClick={() => handleCopy(tx.inputDataDecoded)}
-                                  className="hover:text-white flex-shrink-0"
-                                  title="Copy Decoded Memo"
+                                  className="hover:text-white text-amber-400 p-1 flex-shrink-0"
+                                  title="Copy Plaintext Memo"
                                 >
                                   {copiedText === tx.inputDataDecoded ? (
-                                    <Check className="w-3 h-3 text-emerald-400" />
+                                    <Check className="w-3.5 h-3.5 text-emerald-400" />
                                   ) : (
-                                    <Copy className="w-3 h-3" />
+                                    <Copy className="w-3.5 h-3.5" />
                                   )}
                                 </button>
                               </div>
+                            ) : (
+                              <span className="text-xs text-slate-500 italic">None</span>
                             )}
                           </td>
 
-                          {/* Col 7: Action */}
+                          {/* Col 7: Details Button */}
                           <td className="py-4 px-4 align-top text-right">
                             <button
                               onClick={() => setSelectedTx(tx)}
@@ -699,12 +502,12 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
           </div>
         </div>
 
-        {/* Right Column (4 cols): Checkpoints Sidebar */}
+        {/* Right Column (4 cols): Forensics Checkpoints Sidebar */}
         <div className="lg:col-span-4 space-y-4">
           <div className="p-5 rounded-2xl bg-[#0e121d] border border-slate-700/80 shadow-xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <span className="text-sm font-bold text-white flex items-center gap-2">
-                <ShieldAlert className="w-5 h-5 text-sky-400" /> FORENSIC CHECKPOINTS
+                <ShieldAlert className="w-5 h-5 text-sky-400" /> 5 FORENSIC CHECKPOINTS
               </span>
               <span className="text-sm font-bold text-amber-400 font-mono px-2.5 py-1 rounded-lg bg-amber-950/50 border border-amber-500/30">
                 {team.scores.r2} / 1,000 PTS
@@ -712,11 +515,10 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed">
-              Use the table and flow diagram to trace the heist. Each solved checkpoint awards{" "}
-              <strong className="text-amber-400">+200 Points</strong> (max 3 attempts).
+              Read the table and paste the answers below. Each correct checkpoint awards <strong className="text-amber-400">+200 Points</strong> (max 3 attempts).
             </p>
 
-            {/* Checkpoints list */}
+            {/* Checkpoints List */}
             <div className="space-y-4">
               {FORENSICS_CHECKPOINTS.map((cp) => {
                 const state = (checkpointsState as Record<string, any>)[cp.id] || {
@@ -810,7 +612,7 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
         </div>
       </div>
 
-      {/* Modern Calldata & Transaction Detail Modal */}
+      {/* Inspect Calldata Modal */}
       {selectedTx && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
           <div className="relative w-full max-w-3xl bg-[#0e121d] border border-sky-500/50 rounded-2xl shadow-glowSky overflow-hidden flex flex-col max-h-[85vh]">
@@ -873,13 +675,15 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                       </span>
                     </div>
                     <button
-                      onClick={() => {
-                        handleSelectWallet(selectedTx.from);
-                        setSelectedTx(null);
-                      }}
-                      className="px-2.5 py-1 bg-indigo-950 hover:bg-indigo-900 border border-indigo-500/30 rounded text-xs text-indigo-300 font-bold flex-shrink-0"
+                      onClick={() => handleCopy(selectedTx.from)}
+                      className="p-1 hover:text-white text-slate-400"
+                      title="Copy Address"
                     >
-                      Filter Wallet
+                      {copiedText === selectedTx.from ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
                     </button>
                   </div>
                 </div>
@@ -897,13 +701,15 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                       </span>
                     </div>
                     <button
-                      onClick={() => {
-                        handleSelectWallet(selectedTx.to);
-                        setSelectedTx(null);
-                      }}
-                      className="px-2.5 py-1 bg-sky-950 hover:bg-sky-900 border border-sky-500/30 rounded text-xs text-sky-300 font-bold flex-shrink-0"
+                      onClick={() => handleCopy(selectedTx.to)}
+                      className="p-1 hover:text-white text-slate-400"
+                      title="Copy Address"
                     >
-                      Filter Wallet
+                      {copiedText === selectedTx.to ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
                     </button>
                   </div>
                 </div>
@@ -923,7 +729,7 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                 </div>
               </div>
 
-              {/* Input Data Section */}
+              {/* Input Data / Calldata Section */}
               <div className="p-4 rounded-xl bg-black/70 border border-slate-800 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-bold text-amber-400 flex items-center gap-2">

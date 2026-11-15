@@ -161,13 +161,13 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs md:text-sm">
           <div className="p-4 rounded-xl bg-black/50 border border-slate-800 space-y-1.5">
             <span className="text-xs font-bold text-rose-400 flex items-center gap-1.5">
-              1. THE VICTIM & THE LOSS
+              1. THE INCIDENT & THE LOSS
             </span>
             <p className="text-slate-300 leading-relaxed">
-              The <strong className="text-white">Victim Vault Treasury</strong> holding genesis community funds was compromised in a zero-day exploit. Exactly <strong className="text-rose-400 font-bold">1,000,000 CLUB tokens</strong> were stolen in a single transaction.
+              The treasury vault contract (<strong className="text-white">Account 1</strong>) holding genesis community funds was compromised in a zero-day exploit. Exactly <strong className="text-rose-400 font-bold">1,000,000 CLUB tokens</strong> were drained in a single transaction.
             </p>
             <div className="pt-1 flex items-center gap-1.5 font-mono text-xs text-sky-400">
-              <span>Victim Address: 0x1111...DA3b</span>
+              <span>Account 1 Address: 0x1111...DA3b</span>
               <button
                 onClick={() => handleCopy("0x1111979b0c609A5a8C6734125b0451C2e591DA3b")}
                 className="hover:text-white"
@@ -184,24 +184,13 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
 
           <div className="p-4 rounded-xl bg-black/50 border border-slate-800 space-y-1.5">
             <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
-              2. THE ATTACKER & DECOYS
+              2. THE TRANSFERS & DECOYS
             </span>
             <p className="text-slate-300 leading-relaxed">
-              An exploiter wallet (<strong className="text-white">Hacker Main</strong>) executed the breach. To confuse mempool trackers, the hacker sent small dust transfers (15k–20k CLUB) to 3 decoy wallets before laundering the rest.
+              The drainer account received the stolen assets. To confuse mempool trackers and monitoring bots, small dust transfers (15k–20k CLUB) were dispersed across multiple decoy accounts before laundering the rest.
             </p>
             <div className="pt-1 flex items-center gap-1.5 font-mono text-xs text-amber-300">
-              <span>Hacker: 0xdeadBEEF...dEAd</span>
-              <button
-                onClick={() => handleCopy("0xdeadBEEF8928372b6471448b11162491aD46dEAd")}
-                className="hover:text-white"
-                title="Copy Address"
-              >
-                {copiedText === "0xdeadBEEF8928372b6471448b11162491aD46dEAd" ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" />
-                )}
-              </button>
+              <span>Investigate the outgoing transfers in the ledger</span>
             </div>
           </div>
 
@@ -210,21 +199,10 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
               3. LAUNDERING & SYNDICATE CUT
             </span>
             <p className="text-slate-300 leading-relaxed">
-              The hacker routed <strong className="text-white">950,000 CLUB (95%)</strong> into a <strong className="text-purple-400">Tornado Privacy Mixer</strong>. The mixer swapped tokens on a DEX and sent a 20% cut (<strong className="text-indigo-400 font-bold">190,000 SHADOW</strong>) to an accomplice.
+              A massive batch of <strong className="text-white">950,000 CLUB (95%)</strong> was routed into a privacy mixer contract. The pool swapped tokens on a DEX and sent a 20% cut (<strong className="text-indigo-400 font-bold">190,000 SHADOW</strong>) to an accomplice account.
             </p>
             <div className="pt-1 flex items-center gap-1.5 font-mono text-xs text-purple-300">
-              <span>Mixer: 0x7777...7777</span>
-              <button
-                onClick={() => handleCopy("0x77776a9117b2b73010b91e7041f0212dbd1c7777")}
-                className="hover:text-white"
-                title="Copy Address"
-              >
-                {copiedText === "0x77776a9117b2b73010b91e7041f0212dbd1c7777" ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" />
-                )}
-              </button>
+              <span>Trace the destination accounts in the ledger</span>
             </div>
           </div>
         </div>
@@ -272,7 +250,7 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                     : "bg-sky-950/60 text-sky-300 hover:bg-sky-900/60"
                 }`}
               >
-                Victim Vault
+                Account 1
               </button>
               <button
                 onClick={() => setSelectedFilter("0xdeadBEEF8928372b6471448b11162491aD46dEAd")}
@@ -282,7 +260,7 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                     : "bg-rose-950/60 text-rose-300 hover:bg-rose-900/60"
                 }`}
               >
-                Hacker Main
+                Account 2
               </button>
               <button
                 onClick={() => setSelectedFilter("0x77776a9117b2b73010b91e7041f0212dbd1c7777")}
@@ -292,7 +270,7 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                     : "bg-purple-950/60 text-purple-300 hover:bg-purple-900/60"
                 }`}
               >
-                Tornado Mixer
+                Account 4
               </button>
               <button
                 onClick={() => setSelectedFilter("0x8888c39e240a1b244793fdf6c63a76bbd5068888")}
@@ -302,7 +280,7 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                     : "bg-indigo-950/60 text-indigo-300 hover:bg-indigo-900/60"
                 }`}
               >
-                Accomplice
+                Account 5
               </button>
             </div>
 
@@ -457,7 +435,7 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                               </span>
                               {tx.caller && (
                                 <span className="inline-block text-[10px] text-rose-400 font-sans font-semibold bg-rose-950/40 px-1.5 py-0.5 rounded border border-rose-500/20">
-                                  Caller: {getAddressLabel(tx.caller).split(" ")[0]}
+                                  Caller: {getAddressLabel(tx.caller)}
                                 </span>
                               )}
                             </div>

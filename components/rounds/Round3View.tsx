@@ -26,7 +26,7 @@ export default function Round3View({
   isSettled,
 }: Round3ViewProps) {
   const [allocations, setAllocations] = useState<{ [poolId: string]: number }>(
-    team.round3.allocations || {
+    team?.round3?.allocations || {
       pool_1: 0,
       pool_2: 0,
       pool_3: 0,

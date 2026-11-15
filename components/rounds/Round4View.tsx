@@ -38,18 +38,18 @@ export default function Round4View({
 
   const savedSlots =
     puzzleNumber === 1
-      ? team.round4.puzzle1.slots || []
-      : team.round4.puzzle2.slots || [];
+      ? team?.round4?.puzzle1?.slots || []
+      : team?.round4?.puzzle2?.slots || [];
 
   const isSubmitted =
     puzzleNumber === 1
-      ? team.round4.puzzle1.submitted
-      : team.round4.puzzle2.submitted;
+      ? (team?.round4?.puzzle1?.submitted ?? false)
+      : (team?.round4?.puzzle2?.submitted ?? false);
 
   const currentScore =
     puzzleNumber === 1
-      ? team.round4.puzzle1.score
-      : team.round4.puzzle2.score;
+      ? (team?.round4?.puzzle1?.score ?? 0)
+      : (team?.round4?.puzzle2?.score ?? 0);
 
   const [selectedSlots, setSelectedSlots] = useState<string[]>(savedSlots);
   const [simulationResult, setSimulationResult] = useState<SimulationResult | null>(null);

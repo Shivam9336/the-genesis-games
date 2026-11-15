@@ -46,7 +46,7 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
   const [submitting, setSubmitting] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ [key: string]: { message: string; isError: boolean } }>({});
 
-  const checkpointsState = team.round2.checkpoints;
+  const checkpointsState = team?.round2?.checkpoints || {};
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -521,8 +521,8 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
             {/* Checkpoints list */}
             <div className="space-y-3">
               {FORENSICS_CHECKPOINTS.map((cp) => {
-                const state = checkpointsState[cp.id as "c1" | "c2" | "c3" | "c4" | "c5"];
-                const attemptsLeft = state.maxAttempts - state.attempts;
+                const state = checkpointsState?.[cp.id as "c1" | "c2" | "c3" | "c4" | "c5"] || { solved: false, attempts: 0, maxAttempts: 3 };
+                const attemptsLeft = Math.max(0, (state.maxAttempts ?? 3) - (state.attempts ?? 0));
                 const fb = feedback[cp.id];
 
                 return (

@@ -29,19 +29,19 @@ const ACTION_BTN_STYLE =
 
 export default function Round1View({ team, onRefreshTeam, isLocked }: Round1ViewProps) {
   const [activeTab, setActiveTab] = useState<1 | 2 | 3 | 4 | 5>(1);
-  const [gasPrice, setGasPrice] = useState<number>(team.round1.gasPriceGwei ?? 20);
+  const [gasPrice, setGasPrice] = useState<number>(team?.round1?.gasPriceGwei ?? 20);
   const [limitInput, setLimitInput] = useState<string>("1000");
   const [withdrawAmountInput, setWithdrawAmountInput] = useState<string>("1000");
   const [pinInput, setPinInput] = useState<string>("");
   const [passphraseInput, setPassphraseInput] = useState<string>("");
   const [calling, setCalling] = useState<string | null>(null);
 
-  const r1 = team.round1;
-  const v1 = r1.vault1;
-  const v2 = r1.vault2;
-  const v3 = r1.vault3;
-  const v4 = r1.vault4 || { balance: 250, isUnlocked: false, isDrained: false };
-  const v5 = r1.vault5 || { balance: 500, currentApprovals: 0, requiredApprovals: 3, isDrained: false };
+  const r1 = team?.round1 || ({} as any);
+  const v1 = r1?.vault1 || { balance: 50, admin: "0x000000000000000000000000000000000000dEaD", isDrained: false };
+  const v2 = r1?.vault2 || { balance: 1000, withdrawalLimit: 100, isDrained: false };
+  const v3 = r1?.vault3 || { balance: 500, isDrained: false, secretPinRevealed: false };
+  const v4 = r1?.vault4 || { balance: 250, isUnlocked: false, isDrained: false };
+  const v5 = r1?.vault5 || { balance: 500, currentApprovals: 0, requiredApprovals: 3, isDrained: false };
 
   const handleAction = async (vault: number, action: string, params?: any) => {
     if (isLocked) return;
@@ -60,6 +60,12 @@ export default function Round1View({ team, onRefreshTeam, isLocked }: Round1View
           gasPriceGwei: Number(gasPrice),
         }),
       });
+
+      if (res.status === 404) {
+        localStorage.removeItem("zero_day_team");
+        window.location.reload();
+        return;
+      }
 
       const data = await res.json();
       if (res.ok) {
@@ -240,11 +246,11 @@ contract VaultFive {
         {/* Vault Tabs */}
         <div className="flex flex-wrap items-center gap-2">
           {[
-            { id: 1, label: "Vault 1", pts: 200, drained: v1.isDrained },
-            { id: 2, label: "Vault 2", pts: 200, drained: v2.isDrained },
-            { id: 3, label: "Vault 3", pts: 200, drained: v3.isDrained },
-            { id: 4, label: "Vault 4", pts: 200, drained: v4.isDrained },
-            { id: 5, label: "Vault 5", pts: 200, drained: v5.isDrained },
+            { id: 1, label: "Vault 1", pts: 200, drained: v1?.isDrained },
+            { id: 2, label: "Vault 2", pts: 200, drained: v2?.isDrained },
+            { id: 3, label: "Vault 3", pts: 200, drained: v3?.isDrained },
+            { id: 4, label: "Vault 4", pts: 200, drained: v4?.isDrained },
+            { id: 5, label: "Vault 5", pts: 200, drained: v5?.isDrained },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -738,7 +744,7 @@ contract VaultFive {
                 <span className="text-slate-500">Sandbox EVM</span>
               </div>
               <div className="p-3 max-h-40 overflow-y-auto space-y-1.5 text-[11px] font-mono">
-                {r1.terminalLogs.map((log) => (
+                {(r1?.terminalLogs || []).map((log: any) => (
                   <div
                     key={log.id}
                     className={`leading-relaxed ${

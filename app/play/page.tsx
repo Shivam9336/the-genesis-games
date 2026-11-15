@@ -52,6 +52,11 @@ export default function PlayPage() {
         setLeaderboard(data.leaderboard);
         if (data.currentTeam) {
           setTeam(data.currentTeam);
+          localStorage.setItem("zero_day_team", JSON.stringify(data.currentTeam));
+        } else if (id) {
+          // If the team no longer exists in backend database (e.g. after contest reset)
+          localStorage.removeItem("zero_day_team");
+          setTeam(null);
         }
       }
     } catch (err) {

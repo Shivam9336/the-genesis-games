@@ -116,6 +116,34 @@ async function testAll() {
     console.log(`  Round 2 ${item.id} [${item.ans}] verified: +200 pts`);
   }
 
+  // Also test account name answers on a second team
+  const tAltRes = await fetch(`${BASE}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ teamName: "AccountNameTester" }),
+  });
+  const tAltData = await tAltRes.json();
+  const altTeamId = tAltData.team.id;
+  const altAnswers = [
+    { id: "c1", ans: "Account 1" },
+    { id: "c2", ans: "ZERO_DAY_BREACH" },
+    { id: "c3", ans: "Account 3" },
+    { id: "c4", ans: "Account 4" },
+    { id: "c5", ans: "moriarty.eth" },
+  ];
+  for (const item of altAnswers) {
+    const cpRes = await fetch(`${BASE}/api/round2/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ teamId: altTeamId, checkpointId: item.id, answer: item.ans }),
+    });
+    const cpData = await cpRes.json();
+    if (!cpData.correct) {
+      throw new Error(`Round 2 ${item.id} alt answer [${item.ans}] failed: ${JSON.stringify(cpData)}`);
+    }
+    console.log(`  Round 2 ${item.id} [${item.ans}] (Account Name) verified: +200 pts`);
+  }
+
   // 7. Test Round 3 (4 contracts: 2 safe, 2 unsafe)
   console.log("=== Testing Round 3 (The Honeypot Casino with 4 contracts) ===");
   // Team 1 allocates 250 in Safe 1 (pool_1) and 250 in Safe 2 (pool_2)

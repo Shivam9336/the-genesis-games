@@ -1,20 +1,159 @@
 {
   "system": {
-    "currentRound": "LOBBY",
-    "isLocked": false,
+    "currentRound": "ROUND_3",
+    "isLocked": true,
     "timer": {
       "durationSeconds": 1200,
       "startedAt": null,
       "pausedRemaining": 1200,
       "isRunning": false
     },
-    "round3Settled": false,
+    "round3Settled": true,
     "round4Puzzle1Settled": false,
     "round4Puzzle2Settled": false,
     "announcement": "Contest staging online. Waiting for round activation."
   },
-  "teams": {},
+  "teams": {
+    "team_1794739701409_d2jk": {
+      "id": "team_1794739701409_d2jk",
+      "name": "demo",
+      "accessCode": "TEAM-5017",
+      "walletAddress": "0x5781e65ab1ea1ccb263204c15aeb378b5fe1fd97",
+      "scores": {
+        "r1": 0,
+        "r2": 0,
+        "r3": 250,
+        "r4": 0,
+        "total": 250
+      },
+      "lastScoreTimestamp": 1794739769231,
+      "round1": {
+        "gasPriceGwei": 20,
+        "vault1": {
+          "balance": 50,
+          "owner": "0x000000000000000000000000000000000000dEaD",
+          "isDrained": false
+        },
+        "vault2": {
+          "balance": 1000,
+          "withdrawalLimit": 100,
+          "isDrained": false
+        },
+        "vault3": {
+          "balance": 500,
+          "isDrained": false,
+          "storageHashRevealed": false
+        },
+        "vault4": {
+          "balance": 250,
+          "isUnlocked": false,
+          "isDrained": false
+        },
+        "vault5": {
+          "balance": 500,
+          "votes": 0,
+          "quorum": 3,
+          "hasStake": false,
+          "isDrained": false
+        },
+        "terminalLogs": [
+          {
+            "id": "log_init",
+            "timestamp": 1794739701411,
+            "message": "Connected to sandbox. Isolated environment ready for [demo].",
+            "type": "info"
+          }
+        ]
+      },
+      "round2": {
+        "checkpoints": {
+          "c1": {
+            "solved": false,
+            "attempts": 0,
+            "maxAttempts": 3
+          },
+          "c2": {
+            "solved": false,
+            "attempts": 0,
+            "maxAttempts": 3
+          },
+          "c3": {
+            "solved": false,
+            "attempts": 0,
+            "maxAttempts": 3
+          },
+          "c4": {
+            "solved": false,
+            "attempts": 0,
+            "maxAttempts": 3
+          },
+          "c5": {
+            "solved": false,
+            "attempts": 0,
+            "maxAttempts": 3
+          }
+        }
+      },
+      "round3": {
+        "allocations": {
+          "pool_1": 0,
+          "pool_2": 250,
+          "pool_3": 250,
+          "pool_4": 0
+        },
+        "savedAt": 1794739764300,
+        "graded": true,
+        "earnedPoints": 250
+      },
+      "round4": {
+        "puzzle1": {
+          "slots": [],
+          "submitted": false,
+          "score": 0,
+          "executionLogs": []
+        },
+        "puzzle2": {
+          "slots": [],
+          "submitted": false,
+          "score": 0,
+          "executionLogs": []
+        }
+      }
+    }
+  },
   "activityFeed": [
+    {
+      "teamName": "Admin",
+      "action": "Settled and graded Round 3 (The Honeypot Casino) for 1 teams. Inputs locked.",
+      "pointsAdded": 0,
+      "round": "ROUND_3",
+      "id": "act_1794739769231_imqh",
+      "timestamp": 1794739769231
+    },
+    {
+      "teamName": "demo",
+      "action": "Updated Honeypot Casino portfolio (500/500 chips deployed)",
+      "pointsAdded": 0,
+      "round": "ROUND_3",
+      "id": "act_1794739764301_7gmg",
+      "timestamp": 1794739764301
+    },
+    {
+      "teamName": "Admin",
+      "action": "Activated contest state: [ROUND_3]",
+      "pointsAdded": 0,
+      "round": "ROUND_3",
+      "id": "act_1794739704354_vw8m",
+      "timestamp": 1794739704354
+    },
+    {
+      "teamName": "demo",
+      "action": "Joined the contest arena",
+      "pointsAdded": 0,
+      "round": "LOBBY",
+      "id": "act_1794739701412_6hs0",
+      "timestamp": 1794739701412
+    },
     {
       "id": "act_init",
       "timestamp": 1794735170175,

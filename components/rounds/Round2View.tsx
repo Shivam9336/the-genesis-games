@@ -164,10 +164,10 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
               1. THE INCIDENT & THE LOSS
             </span>
             <p className="text-slate-300 leading-relaxed">
-              The treasury vault contract (<strong className="text-white">Account 1</strong>) holding genesis community funds was compromised in a zero-day exploit. Exactly <strong className="text-rose-400 font-bold">1,000,000 CLUB tokens</strong> were drained in a single transaction.
+              The treasury vault contract (<strong className="text-white">Victim</strong>) holding genesis community funds was compromised in a zero-day exploit. Exactly <strong className="text-rose-400 font-bold">1,000,000 CLUB tokens</strong> were drained in a single transaction.
             </p>
             <div className="pt-1 flex items-center gap-1.5 font-mono text-xs text-sky-400">
-              <span>Account 1 Address: 0x1111...DA3b</span>
+              <span>Victim Address: 0x1111...DA3b</span>
               <button
                 onClick={() => handleCopy("0x1111979b0c609A5a8C6734125b0451C2e591DA3b")}
                 className="hover:text-white"
@@ -187,7 +187,7 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
               2. THE TRANSFERS & DECOYS
             </span>
             <p className="text-slate-300 leading-relaxed">
-              The drainer account received the stolen assets. To confuse mempool trackers and monitoring bots, small dust transfers (15k–20k CLUB) were dispersed across multiple decoy accounts before laundering the rest.
+              The drainer account received the stolen assets from Victim. To confuse mempool trackers and monitoring bots, small dust transfers (15k–20k CLUB) were dispersed across multiple decoy accounts before laundering the rest.
             </p>
             <div className="pt-1 flex items-center gap-1.5 font-mono text-xs text-amber-300">
               <span>Investigate the outgoing transfers in the ledger</span>
@@ -250,7 +250,7 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                     : "bg-sky-950/60 text-sky-300 hover:bg-sky-900/60"
                 }`}
               >
-                Account 1
+                Victim
               </button>
               <button
                 onClick={() => setSelectedFilter("0xdeadBEEF8928372b6471448b11162491aD46dEAd")}
@@ -260,7 +260,7 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                     : "bg-rose-950/60 text-rose-300 hover:bg-rose-900/60"
                 }`}
               >
-                Account 2
+                Account 1
               </button>
               <button
                 onClick={() => setSelectedFilter("0x77776a9117b2b73010b91e7041f0212dbd1c7777")}
@@ -270,7 +270,7 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                     : "bg-purple-950/60 text-purple-300 hover:bg-purple-900/60"
                 }`}
               >
-                Account 4
+                Account 3
               </button>
               <button
                 onClick={() => setSelectedFilter("0x8888c39e240a1b244793fdf6c63a76bbd5068888")}
@@ -280,7 +280,7 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                     : "bg-indigo-950/60 text-indigo-300 hover:bg-indigo-900/60"
                 }`}
               >
-                Account 5
+                Account 4
               </button>
             </div>
 

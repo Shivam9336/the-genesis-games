@@ -21,18 +21,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid allocations object" }, { status: 400 });
     }
 
-    // Validate per pool limit (max 125) and total sum (max 500)
+    // Validate per pool limit (max 250) and total sum (max 500)
     let totalAllocated = 0;
     const sanitizedAllocations: Record<string, number> = {};
 
-    for (let i = 1; i <= 8; i++) {
+    for (let i = 1; i <= 4; i++) {
       const poolKey = `pool_${i}`;
       const val = Number(allocations[poolKey] || 0);
       if (val < 0) {
         return NextResponse.json({ error: `Allocation for ${poolKey} cannot be negative.` }, { status: 400 });
       }
-      if (val > 125) {
-        return NextResponse.json({ error: `Pool allocation exceeds max limit of 125 chips per contract.` }, { status: 400 });
+      if (val > 250) {
+        return NextResponse.json({ error: `Pool allocation exceeds max limit of 250 chips per contract.` }, { status: 400 });
       }
       sanitizedAllocations[poolKey] = Math.floor(val);
       totalAllocated += sanitizedAllocations[poolKey];
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
       allocations: sanitizedAllocations,
       totalAllocated,
       remainingChips: 500 - totalAllocated,
-      message: `Allocations saved! ${totalAllocated} chips deployed across 8 contracts.`,
+      message: `Allocations saved! ${totalAllocated} chips deployed across 4 contracts.`,
       team,
     });
   } catch (err: any) {

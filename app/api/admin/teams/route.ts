@@ -78,7 +78,6 @@ export async function POST(req: NextRequest) {
         round3: {
           allocations: {
             pool_1: 0, pool_2: 0, pool_3: 0, pool_4: 0,
-            pool_5: 0, pool_6: 0, pool_7: 0, pool_8: 0,
           },
           savedAt: null,
           graded: false,
@@ -158,7 +157,6 @@ export async function POST(req: NextRequest) {
       team.round3 = {
         allocations: {
           pool_1: 0, pool_2: 0, pool_3: 0, pool_4: 0,
-          pool_5: 0, pool_6: 0, pool_7: 0, pool_8: 0,
         },
         savedAt: null,
         graded: false,

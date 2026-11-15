@@ -84,7 +84,7 @@ export interface Round2TeamState {
 }
 
 export interface Round3TeamState {
-  // Pool allocations: poolId -> chips allocated (0 to 125, sum <= 500)
+  // Pool allocations: poolId -> chips allocated (0 to 250, sum <= 500 across 4 pools: 2 safe, 2 unsafe)
   allocations: Record<string, number>;
   savedAt: number | null;
   graded: boolean;

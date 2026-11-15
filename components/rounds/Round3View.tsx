@@ -31,10 +31,6 @@ export default function Round3View({
       pool_2: 0,
       pool_3: 0,
       pool_4: 0,
-      pool_5: 0,
-      pool_6: 0,
-      pool_7: 0,
-      pool_8: 0,
     }
   );
 
@@ -46,16 +42,25 @@ export default function Round3View({
   const totalAllocated = Object.values(allocations).reduce((sum, val) => sum + (val || 0), 0);
   const chipsRemaining = Math.max(0, 500 - totalAllocated);
 
+  const safeChipsTotal = CASINO_POOLS.filter((p) => p.isSafe).reduce(
+    (sum, p) => sum + (allocations[p.id] || 0),
+    0
+  );
+  const unsafeChipsTotal = CASINO_POOLS.filter((p) => !p.isSafe).reduce(
+    (sum, p) => sum + (allocations[p.id] || 0),
+    0
+  );
+
   const handleSliderChange = (poolId: string, value: number) => {
     if (isLocked || isSettled) return;
     const currentVal = allocations[poolId] || 0;
     const diff = value - currentVal;
 
     if (totalAllocated + diff > 500) {
-      const allowed = Math.min(125, currentVal + (500 - totalAllocated));
+      const allowed = Math.min(250, currentVal + (500 - totalAllocated));
       setAllocations((prev) => ({ ...prev, [poolId]: allowed }));
     } else {
-      setAllocations((prev) => ({ ...prev, [poolId]: Math.min(125, Math.max(0, value)) }));
+      setAllocations((prev) => ({ ...prev, [poolId]: Math.min(250, Math.max(0, value)) }));
     }
   };
 
@@ -100,10 +105,6 @@ export default function Round3View({
       pool_2: 0,
       pool_3: 0,
       pool_4: 0,
-      pool_5: 0,
-      pool_6: 0,
-      pool_7: 0,
-      pool_8: 0,
     });
   };
 
@@ -119,13 +120,19 @@ export default function Round3View({
             <h1 className="text-xl font-bold text-white tracking-wide">THE HONEYPOT CASINO</h1>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Audit 8 DeFi contracts with your 500 Staking Chips bankroll. 4 are safe (2.0x points), 4 are traps (0 points).
+            Audit 4 DeFi contracts with your 500 Staking Chips bankroll. 2 are safe (+2.0x points), 2 are unsafe traps (decrease winning points by -1 pt/chip).
           </p>
         </div>
 
         {isSettled ? (
-          <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4" /> SETTLED: {team.scores.r3} / 1,000 PTS AWARDED
+          <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex flex-col sm:flex-row sm:items-center gap-2">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <span>SETTLED: {team.scores.r3} / 1,000 PTS AWARDED</span>
+            </div>
+            <span className="text-[11px] text-slate-300 font-normal">
+              (Safe: +{safeChipsTotal * 2} | Penalty: -{unsafeChipsTotal * 1})
+            </span>
           </div>
         ) : (
           <div className="flex items-center gap-2">
@@ -183,12 +190,12 @@ export default function Round3View({
         <div className="p-3.5 rounded-xl bg-black/40 border border-slate-800 space-y-1">
           <span className="text-slate-400 text-[11px] block">Per-Contract Cap:</span>
           <span className="text-lg font-bold text-sky-400 font-mono">
-            MAX 125 CHIPS
+            MAX 250 CHIPS
           </span>
         </div>
       </div>
 
-      {/* Grid of 8 Contract Cards */}
+      {/* Grid of 4 Contract Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {CASINO_POOLS.map((pool) => {
           const allocated = allocations[pool.id] || 0;
@@ -213,8 +220,18 @@ export default function Round3View({
                   <span className="text-[11px] font-bold text-white flex items-center gap-1.5 truncate">
                     {pool.name.split(":")[0]}
                   </span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-500/30 font-semibold">
-                    2.0x PAYOUT
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
+                      pool.isSafe
+                        ? "bg-amber-950 text-amber-300 border border-amber-500/30"
+                        : "bg-rose-950/60 text-rose-300 border border-rose-500/30"
+                    }`}
+                  >
+                    {showTrapReveal
+                      ? pool.isSafe
+                        ? "+2.0x YIELD"
+                        : "-1.0x PENALTY"
+                      : "2.0x ADVERTISED"}
                   </span>
                 </div>
 
@@ -235,13 +252,13 @@ export default function Round3View({
                     <div className="flex items-center gap-1.5">
                       {pool.isSafe ? (
                         <>
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
                           <span>SAFE POOL (+{allocated * 2} Pts)</span>
                         </>
                       ) : (
                         <>
-                          <XCircle className="w-4 h-4 text-rose-400" />
-                          <span>TRAP: {pool.trapType} (0 Pts)</span>
+                          <XCircle className="w-4 h-4 text-rose-400 flex-shrink-0" />
+                          <span>TRAP: {pool.trapType} (-{allocated * 1} Pts)</span>
                         </>
                       )}
                     </div>
@@ -258,14 +275,14 @@ export default function Round3View({
               <div className="mt-4 space-y-3 pt-3 border-t border-slate-800">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-slate-400 text-[11px]">Allocated:</span>
-                  <span className="font-bold text-white font-mono">{allocated} / 125 Chips</span>
+                  <span className="font-bold text-white font-mono">{allocated} / 250 Chips</span>
                 </div>
 
                 {/* Slider */}
                 <input
                   type="range"
                   min="0"
-                  max="125"
+                  max="250"
                   step="5"
                   value={allocated}
                   onChange={(e) => handleSliderChange(pool.id, Number(e.target.value))}
@@ -284,13 +301,6 @@ export default function Round3View({
                       0
                     </button>
                     <button
-                      onClick={() => handleSliderChange(pool.id, 25)}
-                      disabled={isLocked}
-                      className="py-1 bg-[#141824] hover:bg-[#1c2234] rounded-lg text-slate-300"
-                    >
-                      25
-                    </button>
-                    <button
                       onClick={() => handleSliderChange(pool.id, 50)}
                       disabled={isLocked}
                       className="py-1 bg-[#141824] hover:bg-[#1c2234] rounded-lg text-slate-300"
@@ -299,6 +309,13 @@ export default function Round3View({
                     </button>
                     <button
                       onClick={() => handleSliderChange(pool.id, 125)}
+                      disabled={isLocked}
+                      className="py-1 bg-[#141824] hover:bg-[#1c2234] rounded-lg text-slate-300"
+                    >
+                      125
+                    </button>
+                    <button
+                      onClick={() => handleSliderChange(pool.id, 250)}
                       disabled={isLocked}
                       className="py-1 bg-purple-950/60 hover:bg-purple-900/60 text-purple-300 rounded-lg font-bold"
                     >

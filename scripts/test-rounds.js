@@ -1,31 +1,30 @@
+const BASE = "http://localhost:3000";
+
 async function testAll() {
-  const BASE = "http://localhost:3000";
+  console.log("=== Testing The Genesis Games APIs ===");
 
-  console.log("=== Testing The Genesis Games APIs (Tricky Contracts) ===");
-
-  // 1. Login with Participant Name
+  // 1. Participant Login
   const loginRes = await fetch(`${BASE}/api/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ teamName: "ChallengerPro" }),
   });
   const loginData = await loginRes.json();
-  console.log("1. Participant Login:", loginData.success ? `Logged in as ${loginData.team.name}` : loginData);
-
   const teamId = loginData.team.id;
+  console.log("1. Participant Login: Logged in as ChallengerPro (ID:", teamId, ")");
 
-  // 2. Round 1: Vault 1 (updateSecurity(126) + withdraw) -> +200 pts
+  // 2. Round 1: Vault 1 (updateSecurity 126 + withdraw) -> +200 pts
   await fetch(`${BASE}/api/round1/action`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ teamId, vault: 1, action: "updateSecurity", params: { authCode: 126 } }),
   });
-  const v1WithdrawRes = await fetch(`${BASE}/api/round1/action`, {
+  const v1Res = await fetch(`${BASE}/api/round1/action`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ teamId, vault: 1, action: "withdraw" }),
   });
-  const v1Data = await v1WithdrawRes.json();
+  const v1Data = await v1Res.json();
   console.log("2. Round 1 Vault 1 Exploit:", v1Data.message);
 
   // 3. Round 1: Vault 2 (setLimit 1000 + withdraw 1000) -> +200 pts
@@ -42,11 +41,11 @@ async function testAll() {
   const v2Data = await v2Res.json();
   console.log("3. Round 1 Vault 2 Exploit:", v2Data.message);
 
-  // 4. Round 1: Vault 3 (gas 42 + unlockEmergency 6539) -> +200 pts
+  // 4. Round 1: Vault 3 (unlockEmergency 6539 with gasPrice 42) -> +200 pts
   const v3Res = await fetch(`${BASE}/api/round1/action`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ teamId, vault: 3, action: "unlockEmergency", params: { securityKey: 6539 }, gasPriceGwei: 42 }),
+    body: JSON.stringify({ teamId, vault: 3, action: "unlockEmergency", gasPrice: 42, params: { enteredPin: 6539 } }),
   });
   const v3Data = await v3Res.json();
   console.log("4. Round 1 Vault 3 Exploit:", v3Data.message);
@@ -65,7 +64,7 @@ async function testAll() {
   const v4Data = await v4Res.json();
   console.log("5. Round 1 Vault 4 Exploit:", v4Data.message);
 
-  // 6. Round 1: Vault 5 (registerVoter + castVote 3x + releaseBounty) -> +200 pts
+  // 6. Round 1: Vault 5 (registerVoter + 3x castVote + releaseBounty) -> +200 pts
   await fetch(`${BASE}/api/round1/action`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -94,13 +93,72 @@ async function testAll() {
   const v5Data = await v5Res.json();
   console.log("6. Round 1 Vault 5 Exploit:", v5Data.message);
 
-  // Verify total score is 1,000 / 1,000
+  // 7. Test Round 3 (4 contracts: 2 safe, 2 unsafe)
+  console.log("=== Testing Round 3 (The Honeypot Casino with 4 contracts) ===");
+  // Team 1 allocates 250 in Safe 1 (pool_1) and 250 in Safe 2 (pool_2)
+  const allocRes = await fetch(`${BASE}/api/round3/allocate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      teamId,
+      allocations: {
+        pool_1: 250,
+        pool_2: 250,
+        pool_3: 0,
+        pool_4: 0,
+      },
+    }),
+  });
+  const allocData = await allocRes.json();
+  console.log("7. ChallengerPro Round 3 Allocation:", allocData.message);
+
+  // Team 2 logs in and allocates into unsafe contract to test penalty
+  const t2Res = await fetch(`${BASE}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ teamName: "RiskSeeker" }),
+  });
+  const t2Data = await t2Res.json();
+  const t2Id = t2Data.team.id;
+  // RiskSeeker puts 250 in Safe 1 and 250 in Unsafe Honeypot (pool_3)
+  await fetch(`${BASE}/api/round3/allocate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      teamId: t2Id,
+      allocations: {
+        pool_1: 250,
+        pool_2: 0,
+        pool_3: 250,
+        pool_4: 0,
+      },
+    }),
+  });
+  console.log("8. RiskSeeker allocated 250 safe + 250 unsafe honeypot.");
+
+  // Admin settles Round 3
+  const settleRes = await fetch(`${BASE}/api/admin/settle`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "settle_r3" }),
+  });
+  const settleData = await settleRes.json();
+  console.log("9. Admin Settled Round 3:", settleData.message);
+
+  // Verify total scores on leaderboard
   const stRes = await fetch(`${BASE}/api/state`);
   const stData = await stRes.json();
-  const currentTeam = stData.leaderboard.find((t) => t.id === teamId);
-  console.log("Round 1 Score (Max 1000):", currentTeam.scores.r1, "Total:", currentTeam.scores.total);
+  const cTeam = stData.leaderboard.find((t) => t.id === teamId);
+  const rTeam = stData.leaderboard.find((t) => t.id === t2Id);
 
-  console.log("=== All 5 Tricky Vaults Verified Successfully ===");
+  console.log("ChallengerPro R1:", cTeam.scores.r1, "R3 (All Safe):", cTeam.scores.r3, "Total:", cTeam.scores.total);
+  console.log("RiskSeeker R3 (Safe - Unsafe Penalty):", rTeam.scores.r3, "(Expected: 500 gross - 250 penalty = 250 pts)");
+
+  if (cTeam.scores.r3 === 1000 && rTeam.scores.r3 === 250) {
+    console.log("=== Round 3 Penalty and Scoring Mechanism Successfully Verified! ===");
+  } else {
+    throw new Error(`Unexpected R3 scores: ChallengerPro=${cTeam.scores.r3}, RiskSeeker=${rTeam.scores.r3}`);
+  }
 }
 
 testAll().catch(console.error);

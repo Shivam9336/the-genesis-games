@@ -11,6 +11,7 @@ export async function POST(req: NextRequest) {
     const db = getDatabase();
 
     const safePoolIds = CASINO_POOLS.filter((p) => p.isSafe).map((p) => p.id);
+    const unsafePoolIds = CASINO_POOLS.filter((p) => !p.isSafe).map((p) => p.id);
 
     if (action === "settle_r3" || action === "end_and_settle") {
       let settledCount = 0;
@@ -18,14 +19,23 @@ export async function POST(req: NextRequest) {
       for (const team of Object.values(db.teams)) {
         const allocations = team.round3.allocations || {};
         let safeChips = 0;
+        let unsafeChips = 0;
 
         for (const poolId of safePoolIds) {
-          const chips = Math.min(125, Math.max(0, allocations[poolId] || 0));
+          const chips = Math.min(250, Math.max(0, allocations[poolId] || 0));
           safeChips += chips;
         }
 
-        // Each safe chip pays 2.0x leaderboard points
-        const r3Score = Math.min(1000, safeChips * 2);
+        for (const poolId of unsafePoolIds) {
+          const chips = Math.min(250, Math.max(0, allocations[poolId] || 0));
+          unsafeChips += chips;
+        }
+
+        // Safe chips earn +2.0x points; unsafe honeypots deduct -1.0x penalty from winning points
+        const grossPoints = safeChips * 2;
+        const penaltyPoints = unsafeChips * 1;
+        const r3Score = Math.max(0, Math.min(1000, grossPoints - penaltyPoints));
+
         team.round3.graded = true;
         team.round3.earnedPoints = r3Score;
         team.scores.r3 = r3Score;

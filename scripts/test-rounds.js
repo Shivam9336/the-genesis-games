@@ -3,13 +3,25 @@ const BASE = "http://localhost:3000";
 async function testAll() {
   console.log("=== Testing The Genesis Games APIs ===");
 
-  // 1. Participant Login
+  // 0. Verify Contest Password Protection
+  const badLoginRes = await fetch(`${BASE}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ teamName: "HackerOne", password: "wrong_password" }),
+  });
+  if (badLoginRes.status !== 401) {
+    throw new Error(`FAIL: Login without valid contest password was not rejected with 401, got ${badLoginRes.status}`);
+  }
+  console.log("0. Contest Password Protection: Verified invalid password correctly rejected.");
+
+  // 1. Participant Login with Contest Password
   const loginRes = await fetch(`${BASE}/api/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ teamName: "ChallengerPro" }),
+    body: JSON.stringify({ teamName: "ChallengerPro", password: "genesis@1704" }),
   });
   const loginData = await loginRes.json();
+  if (!loginRes.ok) throw new Error(`Login failed: ${JSON.stringify(loginData)}`);
   const teamId = loginData.team.id;
   console.log("1. Participant Login: Logged in as ChallengerPro (ID:", teamId, ")");
 
@@ -120,7 +132,7 @@ async function testAll() {
   const tAltRes = await fetch(`${BASE}/api/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ teamName: "AccountNameTester" }),
+    body: JSON.stringify({ teamName: "AccountNameTester", password: "genesis@1704" }),
   });
   const tAltData = await tAltRes.json();
   const altTeamId = tAltData.team.id;
@@ -167,7 +179,7 @@ async function testAll() {
   const t2Res = await fetch(`${BASE}/api/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ teamName: "RiskSeeker" }),
+    body: JSON.stringify({ teamName: "RiskSeeker", password: "genesis@1704" }),
   });
   const t2Data = await t2Res.json();
   const t2Id = t2Data.team.id;

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDatabase, saveDatabase, createOrGetTeamByName } from "@/lib/db";
+import { createOrGetTeamByName } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
+
+const CONTEST_PASSWORD = process.env.CONTEST_PASSWORD || "genesis@1704";
 
 export async function POST(req: NextRequest) {
   let body: any;
@@ -12,19 +14,19 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const rawName = body?.name || body?.teamName || body?.participantName;
+    // 1. Verify Contest Password
+    const suppliedPassword = (body?.password || body?.contestPassword || "").toString().trim();
+    if (suppliedPassword !== CONTEST_PASSWORD) {
+      return NextResponse.json(
+        { error: "Invalid contest password. Please enter the password shared in class." },
+        { status: 401 }
+      );
+    }
 
+    // 2. Verify Participant / Team Name
+    const rawName = body?.name || body?.teamName || body?.participantName;
     if (!rawName || typeof rawName !== "string" || rawName.trim().length === 0) {
-      // Fallback check if access code was supplied
-      if (body.accessCode) {
-        const db = getDatabase();
-        const code = body.accessCode.trim().toUpperCase();
-        const team = Object.values(db.teams).find((t) => t.accessCode.toUpperCase() === code);
-        if (team) {
-          return NextResponse.json({ success: true, team });
-        }
-      }
-      return NextResponse.json({ error: "Please enter your name" }, { status: 400 });
+      return NextResponse.json({ error: "Please enter your participant or team name" }, { status: 400 });
     }
 
     const team = createOrGetTeamByName(rawName);

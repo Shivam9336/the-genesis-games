@@ -30,6 +30,7 @@ export default function PlayPage() {
 
   // Simple name input for unauthenticated direct visits to /play
   const [nameInput, setNameInput] = useState<string>("");
+  const [passwordInput, setPasswordInput] = useState<string>("");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
 
@@ -92,7 +93,8 @@ export default function PlayPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = nameInput.trim();
-    if (!cleanName) return;
+    const cleanPassword = passwordInput.trim();
+    if (!cleanName || !cleanPassword) return;
 
     setIsLoggingIn(true);
     setLoginError(null);
@@ -102,7 +104,7 @@ export default function PlayPage() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: cleanName }),
+        body: JSON.stringify({ name: cleanName, password: cleanPassword }),
       });
 
       const data = await res.json();
@@ -189,6 +191,21 @@ export default function PlayPage() {
               />
             </div>
 
+            <div>
+              <label className="block text-xs uppercase text-slate-400 mb-2 font-bold tracking-wider flex items-center justify-between">
+                <span>Contest Password</span>
+                <span className="text-[10px] text-amber-400 font-normal">Provided in class</span>
+              </label>
+              <input
+                type="password"
+                placeholder="Enter contest password..."
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                className="w-full px-4 py-3 bg-black/60 border border-slate-700 rounded-xl text-sm text-white font-mono placeholder-slate-600 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
+                required
+              />
+            </div>
+
             {loginError && (
               <div className="p-3 rounded-lg bg-rose-950/40 border border-rose-800/40 text-rose-300 text-xs">
                 {loginError}
@@ -197,7 +214,7 @@ export default function PlayPage() {
 
             <button
               type="submit"
-              disabled={isLoggingIn || !nameInput.trim()}
+              disabled={isLoggingIn || !nameInput.trim() || !passwordInput.trim()}
               className="w-full py-3 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold rounded-xl text-sm tracking-wider uppercase transition-all shadow-glowIndigo flex items-center justify-center gap-2 disabled:opacity-40"
             >
               <span>{isLoggingIn ? "Entering Arena..." : "Enter Arena"}</span>

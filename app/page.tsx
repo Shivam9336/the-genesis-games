@@ -17,6 +17,7 @@ import { playSound } from "@/lib/sound";
 
 export default function HomePage() {
   const [participantName, setParticipantName] = useState("");
+  const [contestPassword, setContestPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const router = useRouter();
@@ -24,7 +25,8 @@ export default function HomePage() {
   const handleEnterContest = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = participantName.trim();
-    if (!cleanName) return;
+    const cleanPassword = contestPassword.trim();
+    if (!cleanName || !cleanPassword) return;
 
     setIsSubmitting(true);
     setErrorMsg(null);
@@ -34,7 +36,7 @@ export default function HomePage() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: cleanName }),
+        body: JSON.stringify({ name: cleanName, password: cleanPassword }),
       });
 
       const data = await res.json();
@@ -124,6 +126,21 @@ export default function HomePage() {
               />
             </div>
 
+            <div>
+              <label className="block text-xs uppercase text-slate-400 mb-2 font-bold tracking-wider flex items-center justify-between">
+                <span>Contest Password</span>
+                <span className="text-[10px] text-amber-400 font-normal">Provided in class</span>
+              </label>
+              <input
+                type="password"
+                placeholder="Enter contest password..."
+                value={contestPassword}
+                onChange={(e) => setContestPassword(e.target.value)}
+                className="w-full px-4 py-3.5 bg-black/60 border border-slate-700 rounded-xl text-base text-white font-mono placeholder-slate-600 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
+                required
+              />
+            </div>
+
             {errorMsg && (
               <div className="p-3 rounded-lg bg-rose-950/40 border border-rose-800/40 text-rose-300 text-xs">
                 {errorMsg}
@@ -132,7 +149,7 @@ export default function HomePage() {
 
             <button
               type="submit"
-              disabled={isSubmitting || !participantName.trim()}
+              disabled={isSubmitting || !participantName.trim() || !contestPassword.trim()}
               className="w-full py-3.5 bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold rounded-xl text-sm tracking-wider uppercase transition-all shadow-glowIndigo flex items-center justify-center gap-2 disabled:opacity-40"
             >
               <span>{isSubmitting ? "Entering Arena..." : "Enter Contest Arena"}</span>

@@ -532,12 +532,6 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
 
                     <p className="text-xs text-slate-300 leading-relaxed mb-3">{cp.prompt}</p>
 
-                    {cp.hint && !state.solved && (
-                      <p className="text-xs text-slate-400 italic mb-3 bg-[#141824] p-2 rounded-lg border border-slate-800">
-                        💡 {cp.hint}
-                      </p>
-                    )}
-
                     {state.solved ? (
                       <div className="p-2.5 rounded-xl bg-emerald-950/50 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />

@@ -260,7 +260,6 @@ export const FORENSICS_CHECKPOINTS = [
       "account1",
       "1",
     ],
-    hint: "Inspect the heist transaction from Victim to see who received the 1,000,000 CLUB tokens.",
   },
   {
     id: "c2",
@@ -269,7 +268,6 @@ export const FORENSICS_CHECKPOINTS = [
     placeholder: "SECRET_CODE...",
     points: 200,
     acceptedAnswers: ["ZERO_DAY_BREACH"],
-    hint: "Click Inspect on the 1,000,000 CLUB transaction from Victim to Account 1 and toggle the Input Data viewer to Decoded UTF-8.",
   },
   {
     id: "c3",
@@ -284,7 +282,6 @@ export const FORENSICS_CHECKPOINTS = [
       "account3",
       "3",
     ],
-    hint: "Check outgoing transfers from Account 1 to find which account received the 950,000 CLUB deposit.",
   },
   {
     id: "c4",
@@ -299,7 +296,6 @@ export const FORENSICS_CHECKPOINTS = [
       "account4",
       "4",
     ],
-    hint: "Examine outgoing transactions from Account 3 to find who received the 190,000 SHADOW cut.",
   },
   {
     id: "c5",
@@ -311,6 +307,5 @@ export const FORENSICS_CHECKPOINTS = [
       "moriarty.eth".toLowerCase(),
       "moriarty.eth",
     ],
-    hint: "Look at the earliest incoming transaction from Account 2 to Account 1 (10 mins before heist) and read its decoded memo or calldata.",
   },
 ];

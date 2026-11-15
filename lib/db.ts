@@ -29,7 +29,7 @@ export function generateInitialTeam(id: string, name: string, accessCode: string
       gasPriceGwei: 20,
       vault1: {
         balance: 50,
-        admin: "0x000000000000000000000000000000000000dEaD",
+        owner: "0x000000000000000000000000000000000000dEaD",
         isDrained: false,
       },
       vault2: {
@@ -40,7 +40,7 @@ export function generateInitialTeam(id: string, name: string, accessCode: string
       vault3: {
         balance: 500,
         isDrained: false,
-        secretPinRevealed: false,
+        storageHashRevealed: false,
       },
       vault4: {
         balance: 250,
@@ -49,8 +49,9 @@ export function generateInitialTeam(id: string, name: string, accessCode: string
       },
       vault5: {
         balance: 500,
-        currentApprovals: 0,
-        requiredApprovals: 3,
+        votes: 0,
+        quorum: 3,
+        hasStake: false,
         isDrained: false,
       },
       terminalLogs: [

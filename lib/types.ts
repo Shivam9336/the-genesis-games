@@ -26,7 +26,7 @@ export interface SystemState {
 
 export interface Round1Vault1State {
   balance: number; // in ETH (e.g. 50)
-  admin: string;
+  owner: string;
   isDrained: boolean;
 }
 
@@ -39,7 +39,7 @@ export interface Round1Vault2State {
 export interface Round1Vault3State {
   balance: number; // in ETH (e.g. 500)
   isDrained: boolean;
-  secretPinRevealed: boolean;
+  storageHashRevealed: boolean;
 }
 
 export interface Round1Vault4State {
@@ -50,8 +50,9 @@ export interface Round1Vault4State {
 
 export interface Round1Vault5State {
   balance: number; // in ETH (e.g. 500)
-  currentApprovals: number;
-  requiredApprovals: number;
+  votes: number;
+  quorum: number;
+  hasStake: boolean;
   isDrained: boolean;
 }
 

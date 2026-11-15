@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
     if (vault === 1 || !vault) {
       team.round1.vault1 = {
         balance: 50,
-        admin: "0x000000000000000000000000000000000000dEaD",
+        owner: "0x000000000000000000000000000000000000dEaD",
         isDrained: false,
       };
     }
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
       team.round1.vault3 = {
         balance: 500,
         isDrained: false,
-        secretPinRevealed: false,
+        storageHashRevealed: false,
       };
       team.round1.gasPriceGwei = 20;
     }
@@ -49,8 +49,9 @@ export async function POST(req: NextRequest) {
     if (vault === 5 || !vault) {
       team.round1.vault5 = {
         balance: 500,
-        currentApprovals: 0,
-        requiredApprovals: 3,
+        votes: 0,
+        quorum: 3,
+        hasStake: false,
         isDrained: false,
       };
     }

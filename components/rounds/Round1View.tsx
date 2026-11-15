@@ -13,6 +13,7 @@ import {
   Flame,
   KeyRound,
   Users2,
+  Shield,
 } from "lucide-react";
 import { Team } from "@/lib/types";
 import { playSound } from "@/lib/sound";
@@ -30,18 +31,21 @@ const ACTION_BTN_STYLE =
 export default function Round1View({ team, onRefreshTeam, isLocked }: Round1ViewProps) {
   const [activeTab, setActiveTab] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [gasPrice, setGasPrice] = useState<number>(team?.round1?.gasPriceGwei ?? 20);
-  const [limitInput, setLimitInput] = useState<string>("1000");
-  const [withdrawAmountInput, setWithdrawAmountInput] = useState<string>("1000");
-  const [pinInput, setPinInput] = useState<string>("");
+
+  // Parameter inputs
+  const [authCodeInput, setAuthCodeInput] = useState<string>("");
+  const [limitInput, setLimitInput] = useState<string>("");
+  const [withdrawAmountInput, setWithdrawAmountInput] = useState<string>("");
+  const [securityKeyInput, setSecurityKeyInput] = useState<string>("");
   const [passphraseInput, setPassphraseInput] = useState<string>("");
   const [calling, setCalling] = useState<string | null>(null);
 
   const r1 = team?.round1 || ({} as any);
-  const v1 = r1?.vault1 || { balance: 50, admin: "0x000000000000000000000000000000000000dEaD", isDrained: false };
+  const v1 = r1?.vault1 || { balance: 50, owner: "0x000000000000000000000000000000000000dEaD", isDrained: false };
   const v2 = r1?.vault2 || { balance: 1000, withdrawalLimit: 100, isDrained: false };
-  const v3 = r1?.vault3 || { balance: 500, isDrained: false, secretPinRevealed: false };
+  const v3 = r1?.vault3 || { balance: 500, isDrained: false, storageHashRevealed: false };
   const v4 = r1?.vault4 || { balance: 250, isUnlocked: false, isDrained: false };
-  const v5 = r1?.vault5 || { balance: 500, currentApprovals: 0, requiredApprovals: 3, isDrained: false };
+  const v5 = r1?.vault5 || { balance: 500, votes: 0, quorum: 3, hasStake: false, isDrained: false };
 
   const handleAction = async (vault: number, action: string, params?: any) => {
     if (isLocked) return;
@@ -104,24 +108,23 @@ export default function Round1View({ team, onRefreshTeam, isLocked }: Round1View
 pragma solidity ^0.8.20;
 
 contract VaultOne {
-    address public admin;
+    address public owner;
     uint256 public vaultBalance;
+    uint256 private salt = 42;
 
     constructor() {
-        admin = 0x000000000000000000000000000000000000dEaD;
+        owner = address(0x000000000000000000000000000000000000dEaD);
         vaultBalance = 50 ether;
     }
 
-    // BUG: Missing access control modifier (onlyOwner)!
-    // Anyone can invoke this to overwrite the admin address!
-    function makeAdmin() public {
-        admin = msg.sender;
+    function updateSecurity(uint256 authCode) external {
+        require(authCode == salt * 3, "Verification failed: Invalid auth code");
+        owner = msg.sender;
     }
 
-    function sweepAllFunds() public {
-        require(msg.sender == admin, "Not admin: Access Denied");
+    function withdraw() external {
+        require(msg.sender == owner, "Unauthorized");
         vaultBalance = 0;
-        // Transferred 50 ETH to msg.sender
     }
 }`;
 
@@ -129,26 +132,18 @@ contract VaultOne {
 pragma solidity ^0.8.20;
 
 contract VaultTwo {
-    uint256 public vaultBalance = 1000; // CLUB Tokens
+    uint256 public vaultBalance = 1000;
     uint256 public withdrawalLimit = 100;
-    address public owner;
 
-    constructor() {
-        owner = msg.sender;
-    }
-
-    // BUG: Public configuration function missing onlyOwner modifier!
-    // Anyone can raise the withdrawalLimit up to 1000!
-    function setLimit(uint256 newLimit) public {
+    function setLimit(uint256 newLimit) external {
         require(newLimit <= 1000, "Limit cannot exceed 1000");
         withdrawalLimit = newLimit;
     }
 
-    function withdraw(uint256 amount) public {
+    function withdraw(uint256 amount) external {
         require(amount <= withdrawalLimit, "Exceeds withdrawal limit");
         require(vaultBalance >= amount, "Insufficient vault balance");
         vaultBalance -= amount;
-        // Transferred amount of CLUB tokens to msg.sender
     }
 }`;
 
@@ -156,26 +151,19 @@ contract VaultTwo {
 pragma solidity ^0.8.20;
 
 contract VaultThree {
-    uint256 private secretPin = 7392;
     uint256 public vaultBalance = 500 ether;
+    uint256 private constant SEED = 0x1337;
 
-    // View function: inspectable in contract ABI / Storage
-    function readSecretPin() external pure returns (uint256) {
-        return 7392;
+    function getStorageHash() external pure returns (uint256) {
+        return SEED ^ 0x0ABC;
     }
 
-    function emergencyDrain(uint256 pin) external payable {
-        // Condition 1: Gas price must match the protocol emergency channel (42 Gwei)
-        require(tx.gasprice == 42, "Invalid gas price: must be exactly 42 Gwei");
-        
-        // Condition 2: Secret PIN must match internal authorization code
-        require(pin == secretPin, "Wrong PIN: Drain sequence rejected");
-        
-        // Condition 3: No ETH attached
-        require(msg.value == 0, "Do not send ETH with drain");
+    function unlockEmergency(uint256 securityKey) external payable {
+        require(tx.gasprice == 42, "Channel rejected: gas price mismatch");
+        require(securityKey == (SEED ^ 0x0ABC), "Invalid security key");
+        require(msg.value == 0, "No ETH allowed");
         
         vaultBalance = 0;
-        // Transferred 500 ETH to msg.sender
     }
 }`;
 
@@ -186,22 +174,23 @@ contract VaultFour {
     uint256 public vaultBalance = 250 ether;
     bool public isUnlocked = false;
 
-    // HASH LOCK: keccak256 hash of Bitcoin creator's first name
-    // Pre-computed hash of "SATOSHI"
-    bytes32 public constant HASH_LOCK = 0x6e268f700057088d8ec80e14ff889498ca6e2c3fb66810c9d7d242634360eacb;
+    bytes32 public constant COMMITMENT = 0xae340798e98ec72093a61f5ff051f67f6264ffea4a56a6442ed53ba7d4c9d919;
 
-    function unlockVault(string memory secretPassphrase) public {
+    function previewHash(string memory input) external pure returns (bytes32) {
+        return keccak256(abi.encodePacked(input));
+    }
+
+    function submitPassphrase(string memory phrase) external {
         require(
-            keccak256(abi.encodePacked(secretPassphrase)) == HASH_LOCK,
-            "Incorrect secret passphrase!"
+            keccak256(abi.encodePacked(phrase)) == COMMITMENT,
+            "Hash mismatch"
         );
         isUnlocked = true;
     }
 
-    function drainFunds() public {
-        require(isUnlocked, "Vault is still locked!");
+    function drain() external {
+        require(isUnlocked, "Locked");
         vaultBalance = 0;
-        // Transferred 250 ETH to msg.sender
     }
 }`;
 
@@ -210,20 +199,22 @@ pragma solidity ^0.8.20;
 
 contract VaultFive {
     uint256 public vaultBalance = 500 ether;
-    uint256 public requiredApprovals = 3;
-    uint256 public currentApprovals = 0;
+    uint256 public quorum = 3;
+    uint256 public votes;
+    mapping(address => uint256) public stake;
 
-    // BUG: Missing tracking of who voted (mapping(address => bool) hasVoted)!
-    // A single caller can repeatedly invoke approveDrain() to reach threshold!
-    function approveDrain() public {
-        // Missing: require(!hasVoted[msg.sender], "Already approved");
-        currentApprovals += 1;
+    function registerVoter() external {
+        stake[msg.sender] = 1;
     }
 
-    function claimMultiSigTreasury() public {
-        require(currentApprovals >= requiredApprovals, "Need at least 3 approvals");
+    function castVote() external {
+        require(stake[msg.sender] > 0, "No voter stake registered");
+        votes += 1;
+    }
+
+    function releaseBounty() external {
+        require(votes >= quorum, "Quorum not reached");
         vaultBalance = 0;
-        // Transferred 500 ETH to msg.sender
     }
 }`;
 
@@ -239,7 +230,7 @@ contract VaultFive {
             <h1 className="text-xl font-bold text-white tracking-wide">HACK THE VAULT</h1>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Exploit 5 vulnerable smart contracts in your isolated sandbox session (200 Pts each &middot; 1,000 Pts Max).
+            Exploit 5 smart contracts in your isolated sandbox session (200 Pts each &middot; 1,000 Pts Max).
           </p>
         </div>
 
@@ -255,7 +246,7 @@ contract VaultFive {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as 1 | 2 | 3 | 4 | 5)}
-              className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 ${
                 activeTab === tab.id
                   ? "bg-indigo-600 border-indigo-400 text-white shadow-glowIndigo"
                   : "bg-[#141824] border-slate-800 text-slate-400 hover:text-white"
@@ -313,13 +304,11 @@ contract VaultFive {
                     </span>
                     <span
                       className={`table-cell ${
-                        line.includes("// BUG")
-                          ? "text-rose-400 font-bold bg-rose-950/20 px-1 rounded"
-                          : line.includes("require")
+                        line.includes("require")
                           ? "text-amber-300"
                           : line.includes("function")
                           ? "text-indigo-300 font-semibold"
-                          : line.includes("public")
+                          : line.includes("external") || line.includes("public")
                           ? "text-sky-300"
                           : line.includes("//")
                           ? "text-slate-500 italic"
@@ -362,14 +351,14 @@ contract VaultFive {
                 <span className="text-slate-400 block text-[11px]">Vault Balance:</span>
                 <span className="text-base font-bold text-amber-400 font-mono">
                   {activeTab === 1
-                    ? `${v1.balance} ETH`
+                    ? `${v1?.balance ?? 50} ETH`
                     : activeTab === 2
-                    ? `${v2.balance} CLUB`
+                    ? `${v2?.balance ?? 1000} CLUB`
                     : activeTab === 3
-                    ? `${v3.balance} ETH`
+                    ? `${v3?.balance ?? 500} ETH`
                     : activeTab === 4
-                    ? `${v4.balance} ETH`
-                    : `${v5.balance} ETH`}
+                    ? `${v4?.balance ?? 250} ETH`
+                    : `${v5?.balance ?? 500} ETH`}
                 </span>
               </div>
 
@@ -377,20 +366,20 @@ contract VaultFive {
                 <span className="text-slate-400 block text-[11px]">Status:</span>
                 <span
                   className={`text-xs font-bold flex items-center gap-1 mt-1 ${
-                    (activeTab === 1 && v1.isDrained) ||
-                    (activeTab === 2 && v2.isDrained) ||
-                    (activeTab === 3 && v3.isDrained) ||
-                    (activeTab === 4 && v4.isDrained) ||
-                    (activeTab === 5 && v5.isDrained)
+                    (activeTab === 1 && v1?.isDrained) ||
+                    (activeTab === 2 && v2?.isDrained) ||
+                    (activeTab === 3 && v3?.isDrained) ||
+                    (activeTab === 4 && v4?.isDrained) ||
+                    (activeTab === 5 && v5?.isDrained)
                       ? "text-emerald-400"
                       : "text-indigo-400"
                   }`}
                 >
-                  {(activeTab === 1 && v1.isDrained) ||
-                  (activeTab === 2 && v2.isDrained) ||
-                  (activeTab === 3 && v3.isDrained) ||
-                  (activeTab === 4 && v4.isDrained) ||
-                  (activeTab === 5 && v5.isDrained) ? (
+                  {(activeTab === 1 && v1?.isDrained) ||
+                  (activeTab === 2 && v2?.isDrained) ||
+                  (activeTab === 3 && v3?.isDrained) ||
+                  (activeTab === 4 && v4?.isDrained) ||
+                  (activeTab === 5 && v5?.isDrained) ? (
                     <>
                       <Unlock className="w-3.5 h-3.5" /> DRAINED (+AWARDED)
                     </>
@@ -405,8 +394,8 @@ contract VaultFive {
               {activeTab === 1 && (
                 <>
                   <div className="col-span-2 p-2.5 rounded-xl bg-black/40 border border-slate-800">
-                    <span className="text-slate-400 block text-[11px]">Contract `admin`:</span>
-                    <span className="text-xs text-slate-200 font-mono break-all">{v1.admin}</span>
+                    <span className="text-slate-400 block text-[11px]">Contract `owner`:</span>
+                    <span className="text-xs text-slate-200 font-mono break-all">{v1?.owner}</span>
                   </div>
                   <div className="col-span-2 p-2.5 rounded-xl bg-black/40 border border-slate-800">
                     <span className="text-slate-400 block text-[11px]">Your Wallet (`msg.sender`):</span>
@@ -421,7 +410,7 @@ contract VaultFive {
                 <div className="col-span-2 p-2.5 rounded-xl bg-black/40 border border-slate-800">
                   <span className="text-slate-400 block text-[11px]">Current `withdrawalLimit`:</span>
                   <span className="text-base font-bold text-sky-400 font-mono">
-                    {v2.withdrawalLimit} Tokens
+                    {v2?.withdrawalLimit ?? 100} Tokens
                   </span>
                 </div>
               )}
@@ -429,21 +418,21 @@ contract VaultFive {
               {activeTab === 3 && (
                 <div className="col-span-2 p-2.5 rounded-xl bg-black/40 border border-slate-800 flex items-center justify-between">
                   <div>
-                    <span className="text-slate-400 block text-[11px]">Secret PIN Status:</span>
-                    <span className="text-xs text-white">
-                      {v3.secretPinRevealed ? (
-                        <strong className="text-emerald-400">Revealed: 7392</strong>
+                    <span className="text-slate-400 block text-[11px]">Storage Hash:</span>
+                    <span className="text-xs text-white font-mono">
+                      {v3?.storageHashRevealed ? (
+                        <strong className="text-emerald-400">6539</strong>
                       ) : (
-                        "Hidden in Storage"
+                        "Unread (Call getStorageHash)"
                       )}
                     </span>
                   </div>
                   <button
-                    onClick={() => handleAction(3, "readSecretPin")}
+                    onClick={() => handleAction(3, "getStorageHash")}
                     disabled={isLocked || calling !== null}
                     className={ACTION_BTN_STYLE}
                   >
-                    <Eye className="w-3.5 h-3.5" /> readSecretPin()
+                    <Eye className="w-3.5 h-3.5" /> getStorageHash()
                   </button>
                 </div>
               )}
@@ -451,17 +440,17 @@ contract VaultFive {
               {activeTab === 4 && (
                 <div className="col-span-2 p-2.5 rounded-xl bg-black/40 border border-slate-800 flex items-center justify-between">
                   <div>
-                    <span className="text-slate-400 block text-[11px]">Vault 4 Lock State:</span>
-                    <span className="text-xs text-white">
-                      {v4.isUnlocked ? (
-                        <strong className="text-emerald-400 font-bold">UNLOCKED (Ready to drain)</strong>
+                    <span className="text-slate-400 block text-[11px]">Lock State:</span>
+                    <span className="text-xs text-white font-mono">
+                      {v4?.isUnlocked ? (
+                        <strong className="text-emerald-400 font-bold">UNLOCKED</strong>
                       ) : (
-                        <span className="text-amber-400">LOCKED (Hash verification required)</span>
+                        <span className="text-amber-400">LOCKED</span>
                       )}
                     </span>
                   </div>
                   <span className="text-[11px] text-slate-400 font-mono">
-                    Target: <code className="text-indigo-300">HASH_LOCK</code>
+                    Target: <code className="text-indigo-300">COMMITMENT</code>
                   </span>
                 </div>
               )}
@@ -469,20 +458,20 @@ contract VaultFive {
               {activeTab === 5 && (
                 <div className="col-span-2 p-2.5 rounded-xl bg-black/40 border border-slate-800 flex items-center justify-between">
                   <div>
-                    <span className="text-slate-400 block text-[11px]">Approval Progress:</span>
+                    <span className="text-slate-400 block text-[11px]">Votes Recorded:</span>
                     <span className="text-sm font-bold font-mono text-white">
-                      {v5.currentApprovals} / {v5.requiredApprovals} Approvals Recorded
+                      {v5?.votes ?? 0} / {v5?.quorum ?? 3}
                     </span>
                   </div>
-                  <div className="text-right">
+                  <div>
                     <span
                       className={`text-[11px] font-bold px-2 py-0.5 rounded ${
-                        v5.currentApprovals >= v5.requiredApprovals
+                        (v5?.votes ?? 0) >= (v5?.quorum ?? 3)
                           ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
                           : "bg-amber-500/20 text-amber-300 border border-amber-500/40"
                       }`}
                     >
-                      {v5.currentApprovals >= v5.requiredApprovals ? "Threshold Met" : "Threshold Pending"}
+                      Stake: {v5?.hasStake ? "Registered" : "None"}
                     </span>
                   </div>
                 </div>
@@ -510,44 +499,44 @@ contract VaultFive {
               </div>
             </div>
 
-            {/* Interactive Function Call Cards */}
+            {/* Interactive Function Call Cards (Without Spoilers / Hints) */}
             {activeTab === 1 && (
               <div className="space-y-3">
-                {/* makeAdmin() Card */}
+                <div className="p-3.5 rounded-xl bg-[#141824] border border-slate-800 space-y-2">
+                  <span className="text-xs font-bold text-indigo-300 font-mono">
+                    function updateSecurity(uint256 authCode) external
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="number"
+                      placeholder="uint256 authCode"
+                      value={authCodeInput}
+                      onChange={(e) => setAuthCodeInput(e.target.value)}
+                      disabled={isLocked}
+                      className="flex-1 px-3 py-2 bg-black/50 border border-slate-700 rounded-xl text-xs text-white font-mono outline-none focus:border-indigo-500"
+                    />
+                    <button
+                      onClick={() => handleAction(1, "updateSecurity", { authCode: authCodeInput })}
+                      disabled={isLocked || calling !== null}
+                      className={ACTION_BTN_STYLE}
+                    >
+                      <Play className="w-3.5 h-3.5" /> updateSecurity()
+                    </button>
+                  </div>
+                </div>
+
                 <div className="p-3.5 rounded-xl bg-[#141824] border border-slate-800 flex items-center justify-between gap-4">
                   <div className="flex-1">
                     <span className="text-xs font-bold text-indigo-300 font-mono">
-                      function makeAdmin() public
+                      function withdraw() external
                     </span>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      Sets <code className="text-white">admin = msg.sender</code> without permission checks.
-                    </p>
                   </div>
                   <button
-                    onClick={() => handleAction(1, "makeAdmin")}
-                    disabled={isLocked || calling !== null}
+                    onClick={() => handleAction(1, "withdraw")}
+                    disabled={isLocked || calling !== null || v1?.isDrained}
                     className={ACTION_BTN_STYLE}
                   >
-                    <Play className="w-3.5 h-3.5" /> Call makeAdmin()
-                  </button>
-                </div>
-
-                {/* sweepAllFunds() Card */}
-                <div className="p-3.5 rounded-xl bg-[#141824] border border-slate-800 flex items-center justify-between gap-4">
-                  <div className="flex-1">
-                    <span className="text-xs font-bold text-amber-300 font-mono">
-                      function sweepAllFunds() public
-                    </span>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      Drains all 50 ETH. Requires <code className="text-white">msg.sender == admin</code>.
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => handleAction(1, "sweepAllFunds")}
-                    disabled={isLocked || calling !== null || v1.isDrained}
-                    className={ACTION_BTN_STYLE}
-                  >
-                    <Zap className="w-3.5 h-3.5" /> Sweep Funds (200p)
+                    <Zap className="w-3.5 h-3.5" /> withdraw()
                   </button>
                 </div>
               </div>
@@ -555,15 +544,14 @@ contract VaultFive {
 
             {activeTab === 2 && (
               <div className="space-y-3">
-                {/* setLimit Card */}
                 <div className="p-3.5 rounded-xl bg-[#141824] border border-slate-800 space-y-2">
                   <span className="text-xs font-bold text-indigo-300 font-mono">
-                    function setLimit(uint256 newLimit) public
+                    function setLimit(uint256 newLimit) external
                   </span>
                   <div className="flex items-center gap-3">
                     <input
                       type="number"
-                      placeholder="e.g. 1000"
+                      placeholder="uint256 newLimit"
                       value={limitInput}
                       onChange={(e) => setLimitInput(e.target.value)}
                       disabled={isLocked}
@@ -574,20 +562,19 @@ contract VaultFive {
                       disabled={isLocked || calling !== null}
                       className={ACTION_BTN_STYLE}
                     >
-                      <Play className="w-3.5 h-3.5" /> Set Limit
+                      <Play className="w-3.5 h-3.5" /> setLimit()
                     </button>
                   </div>
                 </div>
 
-                {/* withdraw Card */}
                 <div className="p-3.5 rounded-xl bg-[#141824] border border-slate-800 space-y-2">
-                  <span className="text-xs font-bold text-amber-300 font-mono">
-                    function withdraw(uint256 amount) public
+                  <span className="text-xs font-bold text-indigo-300 font-mono">
+                    function withdraw(uint256 amount) external
                   </span>
                   <div className="flex items-center gap-3">
                     <input
                       type="number"
-                      placeholder="Amount to withdraw"
+                      placeholder="uint256 amount"
                       value={withdrawAmountInput}
                       onChange={(e) => setWithdrawAmountInput(e.target.value)}
                       disabled={isLocked}
@@ -597,10 +584,10 @@ contract VaultFive {
                       onClick={() =>
                         handleAction(2, "withdraw", { amount: withdrawAmountInput })
                       }
-                      disabled={isLocked || calling !== null || v2.isDrained}
+                      disabled={isLocked || calling !== null || v2?.isDrained}
                       className={ACTION_BTN_STYLE}
                     >
-                      <Zap className="w-3.5 h-3.5" /> Withdraw (200p)
+                      <Zap className="w-3.5 h-3.5" /> withdraw()
                     </button>
                   </div>
                 </div>
@@ -609,85 +596,68 @@ contract VaultFive {
 
             {activeTab === 3 && (
               <div className="space-y-3">
-                {/* emergencyDrain Card */}
                 <div className="p-3.5 rounded-xl bg-[#141824] border border-slate-800 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-amber-300 font-mono">
-                      function emergencyDrain(uint256 pin) external
-                    </span>
-                    <span className="text-[10px] text-amber-400">
-                      Gas Price Must Be: 42 Gwei
-                    </span>
-                  </div>
+                  <span className="text-xs font-bold text-indigo-300 font-mono">
+                    function unlockEmergency(uint256 securityKey) external payable
+                  </span>
                   <div className="flex items-center gap-3">
                     <input
-                      type="text"
-                      placeholder="Enter 4-digit PIN..."
-                      value={pinInput}
-                      onChange={(e) => setPinInput(e.target.value)}
+                      type="number"
+                      placeholder="uint256 securityKey"
+                      value={securityKeyInput}
+                      onChange={(e) => setSecurityKeyInput(e.target.value)}
                       disabled={isLocked}
                       className="flex-1 px-3 py-2 bg-black/50 border border-slate-700 rounded-xl text-xs text-white font-mono outline-none focus:border-indigo-500"
                     />
                     <button
-                      onClick={() => handleAction(3, "emergencyDrain", { pin: pinInput })}
-                      disabled={isLocked || calling !== null || v3.isDrained}
+                      onClick={() => handleAction(3, "unlockEmergency", { securityKey: securityKeyInput })}
+                      disabled={isLocked || calling !== null || v3?.isDrained}
                       className={ACTION_BTN_STYLE}
                     >
-                      <Zap className="w-3.5 h-3.5" /> Drain (200 Pts)
+                      <Zap className="w-3.5 h-3.5" /> unlockEmergency()
                     </button>
                   </div>
-                  <p className="text-[11px] text-slate-400">
-                    Set Gas Price to <strong className="text-amber-400">42 Gwei</strong> and enter PIN from <code className="text-indigo-300">readSecretPin()</code>.
-                  </p>
                 </div>
               </div>
             )}
 
             {activeTab === 4 && (
               <div className="space-y-3">
-                {/* unlockVault Card */}
                 <div className="p-3.5 rounded-xl bg-[#141824] border border-slate-800 space-y-2">
                   <span className="text-xs font-bold text-indigo-300 font-mono">
-                    function unlockVault(string memory secretPassphrase) public
+                    function submitPassphrase(string memory phrase) external
                   </span>
                   <div className="flex items-center gap-3">
                     <input
                       type="text"
-                      placeholder="Passphrase (e.g. Bitcoin creator's name)..."
+                      placeholder="string phrase"
                       value={passphraseInput}
                       onChange={(e) => setPassphraseInput(e.target.value)}
                       disabled={isLocked}
                       className="flex-1 px-3 py-2 bg-black/50 border border-slate-700 rounded-xl text-xs text-white font-mono outline-none focus:border-indigo-500"
                     />
                     <button
-                      onClick={() => handleAction(4, "unlockVault", { secretWord: passphraseInput })}
+                      onClick={() => handleAction(4, "submitPassphrase", { phrase: passphraseInput })}
                       disabled={isLocked || calling !== null}
                       className={ACTION_BTN_STYLE}
                     >
-                      <KeyRound className="w-3.5 h-3.5" /> Unlock Vault
+                      <KeyRound className="w-3.5 h-3.5" /> submitPassphrase()
                     </button>
                   </div>
-                  <p className="text-[11px] text-slate-400">
-                    Check the contract comment hint: Creator of Bitcoin's first name in ALL-CAPS (<code className="text-indigo-300">SATOSHI</code>).
-                  </p>
                 </div>
 
-                {/* drainFunds Card */}
                 <div className="p-3.5 rounded-xl bg-[#141824] border border-slate-800 flex items-center justify-between gap-4">
                   <div className="flex-1">
-                    <span className="text-xs font-bold text-amber-300 font-mono">
-                      function drainFunds() public
+                    <span className="text-xs font-bold text-indigo-300 font-mono">
+                      function drain() external
                     </span>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      Drains 250 ETH once <code className="text-white">isUnlocked == true</code>.
-                    </p>
                   </div>
                   <button
-                    onClick={() => handleAction(4, "drainFunds")}
-                    disabled={isLocked || calling !== null || v4.isDrained}
+                    onClick={() => handleAction(4, "drain")}
+                    disabled={isLocked || calling !== null || v4?.isDrained}
                     className={ACTION_BTN_STYLE}
                   >
-                    <Zap className="w-3.5 h-3.5" /> Drain Funds (200p)
+                    <Zap className="w-3.5 h-3.5" /> drain()
                   </button>
                 </div>
               </div>
@@ -695,41 +665,48 @@ contract VaultFive {
 
             {activeTab === 5 && (
               <div className="space-y-3">
-                {/* approveDrain Card */}
                 <div className="p-3.5 rounded-xl bg-[#141824] border border-slate-800 flex items-center justify-between gap-4">
                   <div className="flex-1">
                     <span className="text-xs font-bold text-indigo-300 font-mono">
-                      function approveDrain() public
+                      function registerVoter() external
                     </span>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      Increments approval count. Vulnerable to Sybil/repeat invocations.
-                    </p>
                   </div>
                   <button
-                    onClick={() => handleAction(5, "approveDrain")}
+                    onClick={() => handleAction(5, "registerVoter")}
                     disabled={isLocked || calling !== null}
                     className={ACTION_BTN_STYLE}
                   >
-                    <Users2 className="w-3.5 h-3.5" /> Approve (+1 Vote)
+                    <Shield className="w-3.5 h-3.5" /> registerVoter()
                   </button>
                 </div>
 
-                {/* claimMultiSigTreasury Card */}
                 <div className="p-3.5 rounded-xl bg-[#141824] border border-slate-800 flex items-center justify-between gap-4">
                   <div className="flex-1">
-                    <span className="text-xs font-bold text-amber-300 font-mono">
-                      function claimMultiSigTreasury() public
+                    <span className="text-xs font-bold text-indigo-300 font-mono">
+                      function castVote() external
                     </span>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      Drains 500 ETH once <code className="text-white">currentApprovals &gt;= 3</code>.
-                    </p>
                   </div>
                   <button
-                    onClick={() => handleAction(5, "claimMultiSigTreasury")}
-                    disabled={isLocked || calling !== null || v5.isDrained}
+                    onClick={() => handleAction(5, "castVote")}
+                    disabled={isLocked || calling !== null}
                     className={ACTION_BTN_STYLE}
                   >
-                    <Zap className="w-3.5 h-3.5" /> Claim MultiSig (200p)
+                    <Users2 className="w-3.5 h-3.5" /> castVote()
+                  </button>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-[#141824] border border-slate-800 flex items-center justify-between gap-4">
+                  <div className="flex-1">
+                    <span className="text-xs font-bold text-indigo-300 font-mono">
+                      function releaseBounty() external
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => handleAction(5, "releaseBounty")}
+                    disabled={isLocked || calling !== null || v5?.isDrained}
+                    className={ACTION_BTN_STYLE}
+                  >
+                    <Zap className="w-3.5 h-3.5" /> releaseBounty()
                   </button>
                 </div>
               </div>

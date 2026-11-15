@@ -14,16 +14,15 @@ export async function POST(req: NextRequest) {
 
     const team = db.teams[teamId];
     if (!team) {
-      return NextResponse.json({ error: "Team not found" }, { status: 404 });
+      return NextResponse.json({ error: "Session expired or team not found. Please re-enter your name." }, { status: 404 });
     }
 
-    // Ensure vault4 and vault5 exist on team
-    if (!team.round1.vault4) {
-      team.round1.vault4 = { balance: 250, isUnlocked: false, isDrained: false };
-    }
-    if (!team.round1.vault5) {
-      team.round1.vault5 = { balance: 500, currentApprovals: 0, requiredApprovals: 3, isDrained: false };
-    }
+    // Defensive fallback initialization
+    if (!team.round1.vault1) team.round1.vault1 = { balance: 50, owner: "0x000000000000000000000000000000000000dEaD", isDrained: false };
+    if (!team.round1.vault2) team.round1.vault2 = { balance: 1000, withdrawalLimit: 100, isDrained: false };
+    if (!team.round1.vault3) team.round1.vault3 = { balance: 500, isDrained: false, storageHashRevealed: false };
+    if (!team.round1.vault4) team.round1.vault4 = { balance: 250, isUnlocked: false, isDrained: false };
+    if (!team.round1.vault5) team.round1.vault5 = { balance: 500, votes: 0, quorum: 3, hasStake: false, isDrained: false };
 
     // Update gas price if provided
     if (typeof gasPriceGwei === "number") {
@@ -31,7 +30,7 @@ export async function POST(req: NextRequest) {
     }
 
     const currentGasPrice = team.round1.gasPriceGwei ?? 20;
-    const logs = team.round1.terminalLogs;
+    const logs = team.round1.terminalLogs || [];
 
     const addLog = (message: string, type: "info" | "success" | "error") => {
       logs.unshift({
@@ -45,22 +44,33 @@ export async function POST(req: NextRequest) {
       }
     };
 
-    // VAULT 1: The Public Admin Bug (200 Pts)
+    // ==========================================
+    // VAULT 1: VaultOne.sol (200 Pts)
+    // ==========================================
     if (vault === 1) {
       const v1 = team.round1.vault1;
 
-      if (action === "makeAdmin") {
-        v1.admin = team.walletAddress;
-        addLog(`[TX SUCCESS] makeAdmin() called by ${team.walletAddress}. Admin address updated!`, "success");
+      if (action === "updateSecurity") {
+        const authCode = Number(params?.authCode);
+        const expectedCode = 42 * 3; // 126
+
+        if (authCode !== expectedCode) {
+          addLog(`[TX REVERT] updateSecurity(${authCode}): Verification failed: Invalid auth code.`, "error");
+          saveDatabase(db);
+          return NextResponse.json({ success: false, error: "Execution Reverted: Invalid auth code", team }, { status: 400 });
+        }
+
+        v1.owner = team.walletAddress;
+        addLog(`[TX SUCCESS] updateSecurity(${authCode}) verified! Contract owner updated to ${team.walletAddress}.`, "success");
         saveDatabase(db);
-        return NextResponse.json({ success: true, team, message: "Admin address reassigned to your wallet!" });
+        return NextResponse.json({ success: true, team, message: "Security authorization confirmed. Owner updated." });
       }
 
-      if (action === "sweepAllFunds") {
-        if (v1.admin.toLowerCase() !== team.walletAddress.toLowerCase()) {
-          addLog(`[TX REVERT] sweepAllFunds(): require(msg.sender == admin) failed! Caller is not admin.`, "error");
+      if (action === "withdraw") {
+        if (!v1.owner || v1.owner.toLowerCase() !== team.walletAddress.toLowerCase()) {
+          addLog(`[TX REVERT] withdraw(): require(msg.sender == owner) failed! Unauthorized caller.`, "error");
           saveDatabase(db);
-          return NextResponse.json({ success: false, error: "Execution Reverted: Not admin: Access Denied", team }, { status: 400 });
+          return NextResponse.json({ success: false, error: "Execution Reverted: Unauthorized", team }, { status: 400 });
         }
 
         if (v1.isDrained) {
@@ -74,27 +84,29 @@ export async function POST(req: NextRequest) {
         recalculateTeamTotal(team);
         team.lastScoreTimestamp = Date.now();
 
-        addLog(`[EXPLOIT SUCCESS] sweepAllFunds() drained 50 ETH! +200 Points awarded!`, "success");
+        addLog(`[EXPLOIT SUCCESS] withdraw() drained 50 ETH! +200 Points awarded!`, "success");
         addActivity({
           teamName: team.name,
-          action: "Exploited Vault 1: Public Admin Bug",
+          action: "Solved Vault 1",
           pointsAdded: 200,
           round: "ROUND_1",
         });
 
         saveDatabase(db);
-        return NextResponse.json({ success: true, team, pointsAwarded: 200, message: "Exploit successful! +200 points awarded." });
+        return NextResponse.json({ success: true, team, pointsAwarded: 200, message: "Vault 1 drained! +200 points awarded." });
       }
     }
 
-    // VAULT 2: The Withdrawal Limit Bypass (200 Pts)
+    // ==========================================
+    // VAULT 2: VaultTwo.sol (200 Pts)
+    // ==========================================
     if (vault === 2) {
       const v2 = team.round1.vault2;
 
       if (action === "setLimit") {
         const newLimit = Number(params?.newLimit);
         if (isNaN(newLimit) || newLimit < 0) {
-          addLog(`[TX REVERT] setLimit(): Invalid limit parameter.`, "error");
+          addLog(`[TX REVERT] setLimit(): Invalid parameter.`, "error");
           return NextResponse.json({ error: "Invalid limit" }, { status: 400 });
         }
 
@@ -104,7 +116,7 @@ export async function POST(req: NextRequest) {
         }
 
         v2.withdrawalLimit = newLimit;
-        addLog(`[TX SUCCESS] setLimit(${newLimit}) executed. withdrawalLimit updated to ${newLimit}.`, "success");
+        addLog(`[TX SUCCESS] setLimit(${newLimit}) executed. withdrawalLimit set to ${newLimit}.`, "success");
         saveDatabase(db);
         return NextResponse.json({ success: true, team, message: `Withdrawal limit set to ${newLimit}` });
       }
@@ -112,13 +124,13 @@ export async function POST(req: NextRequest) {
       if (action === "withdraw") {
         const amount = Number(params?.amount);
         if (isNaN(amount) || amount <= 0) {
-          addLog(`[TX REVERT] withdraw(): Invalid withdrawal amount.`, "error");
+          addLog(`[TX REVERT] withdraw(): Invalid amount.`, "error");
           return NextResponse.json({ error: "Invalid amount" }, { status: 400 });
         }
 
         if (amount > v2.withdrawalLimit) {
           addLog(`[TX REVERT] withdraw(${amount}): require(amount <= withdrawalLimit) failed! (Limit: ${v2.withdrawalLimit})`, "error");
-          return NextResponse.json({ error: `Execution Reverted: Exceeds withdrawal limit (${v2.withdrawalLimit})`, team }, { status: 400 });
+          return NextResponse.json({ error: `Execution Reverted: Exceeds limit (${v2.withdrawalLimit})`, team }, { status: 400 });
         }
 
         if (v2.balance < amount) {
@@ -127,7 +139,7 @@ export async function POST(req: NextRequest) {
         }
 
         v2.balance -= amount;
-        addLog(`[TX SUCCESS] withdraw(${amount}) executed. Remaining vault balance: ${v2.balance} tokens.`, "success");
+        addLog(`[TX SUCCESS] withdraw(${amount}) executed. Remaining: ${v2.balance} tokens.`, "success");
 
         if (v2.balance === 0 && !v2.isDrained) {
           v2.isDrained = true;
@@ -138,7 +150,7 @@ export async function POST(req: NextRequest) {
           addLog(`[EXPLOIT SUCCESS] Vault 2 completely drained to 0! +200 Points awarded!`, "success");
           addActivity({
             teamName: team.name,
-            action: "Exploited Vault 2: Withdrawal Limit Bypass",
+            action: "Solved Vault 2",
             pointsAdded: 200,
             round: "ROUND_1",
           });
@@ -149,38 +161,39 @@ export async function POST(req: NextRequest) {
           success: true,
           team,
           isDrained: v2.isDrained,
-          message: v2.isDrained ? "Vault drained! +200 points awarded." : `Withdrew ${amount} tokens.`,
+          message: v2.isDrained ? "Vault 2 drained! +200 points awarded." : `Withdrew ${amount} tokens.`,
         });
       }
     }
 
-    // VAULT 3: The Gas Fee & Secret Pin Lock (200 Pts)
+    // ==========================================
+    // VAULT 3: VaultThree.sol (200 Pts)
+    // ==========================================
     if (vault === 3) {
       const v3 = team.round1.vault3;
+      const expectedKey = 0x1337 ^ 0x0abc; // 6875
 
-      if (action === "readSecretPin") {
-        v3.secretPinRevealed = true;
-        addLog(`[VIEW CALL] readSecretPin() returned: 7392 (Found in contract storage slot 0).`, "info");
+      if (action === "getStorageHash") {
+        v3.storageHashRevealed = true;
+        addLog(`[VIEW CALL] getStorageHash() returned: ${expectedKey}.`, "info");
         saveDatabase(db);
-        return NextResponse.json({ success: true, secretPin: 7392, team, message: "Secret PIN read: 7392" });
+        return NextResponse.json({ success: true, result: expectedKey, team, message: `Storage hash: ${expectedKey}` });
       }
 
-      if (action === "emergencyDrain") {
-        const pin = Number(params?.pin);
+      if (action === "unlockEmergency") {
+        const securityKey = Number(params?.securityKey);
 
-        // Check gas price
         if (currentGasPrice !== 42) {
-          addLog(`[TX REVERT] emergencyDrain(): require(tx.gasprice == 42) failed! Current gas price: ${currentGasPrice} Gwei.`, "error");
+          addLog(`[TX REVERT] unlockEmergency(): Channel rejected: gas price mismatch (Received: ${currentGasPrice} Gwei).`, "error");
           return NextResponse.json(
-            { error: `Execution Reverted: Invalid gas price: must be exactly 42 Gwei (current: ${currentGasPrice} Gwei)`, team },
+            { error: `Execution Reverted: Channel rejected: gas price mismatch (Current: ${currentGasPrice} Gwei)`, team },
             { status: 400 }
           );
         }
 
-        // Check PIN
-        if (pin !== 7392) {
-          addLog(`[TX REVERT] emergencyDrain(${pin}): require(pin == secretPin) failed! Incorrect PIN.`, "error");
-          return NextResponse.json({ error: "Execution Reverted: Wrong PIN: Drain sequence rejected", team }, { status: 400 });
+        if (securityKey !== expectedKey) {
+          addLog(`[TX REVERT] unlockEmergency(${securityKey}): Invalid security key.`, "error");
+          return NextResponse.json({ error: "Execution Reverted: Invalid security key", team }, { status: 400 });
         }
 
         if (v3.isDrained) {
@@ -194,10 +207,10 @@ export async function POST(req: NextRequest) {
         recalculateTeamTotal(team);
         team.lastScoreTimestamp = Date.now();
 
-        addLog(`[EXPLOIT SUCCESS] emergencyDrain(7392) executed at 42 Gwei! 500 ETH drained! +200 Points awarded!`, "success");
+        addLog(`[EXPLOIT SUCCESS] unlockEmergency() executed! 500 ETH drained! +200 Points awarded!`, "success");
         addActivity({
           teamName: team.name,
-          action: "Exploited Vault 3: Gas Fee & Secret PIN Lock",
+          action: "Solved Vault 3",
           pointsAdded: 200,
           round: "ROUND_1",
         });
@@ -207,35 +220,40 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // VAULT 4: The Keccak256 Passphrase Hash Lock (200 Pts)
+    // ==========================================
+    // VAULT 4: VaultFour.sol (200 Pts)
+    // ==========================================
     if (vault === 4) {
       const v4 = team.round1.vault4;
+      const targetPhrase = "genesis";
 
-      if (action === "computeHash") {
-        const word = (params?.word || "").toString().trim();
-        const hash = word ? `0x${Buffer.from(word).toString("hex").padEnd(64, "0").slice(0, 64)}` : "0x00";
-        addLog(`[VIEW CALL] computeHash("${word}"): returns keccak256 hash.`, "info");
-        return NextResponse.json({ success: true, hash, team, message: `Hash computed for "${word}"` });
+      if (action === "previewHash") {
+        const input = (params?.input || "").toString().trim().toLowerCase();
+        const hash = input === targetPhrase
+          ? "0xae340798e98ec72093a61f5ff051f67f6264ffea4a56a6442ed53ba7d4c9d919"
+          : `0x${Buffer.from(input).toString("hex").padEnd(64, "0").slice(0, 64)}`;
+        addLog(`[VIEW CALL] previewHash("${input}") returned hash commitment.`, "info");
+        return NextResponse.json({ success: true, hash, team, message: `Hash computed` });
       }
 
-      if (action === "unlockVault") {
-        const secretWord = (params?.secretWord || "").toString().trim().toUpperCase();
+      if (action === "submitPassphrase") {
+        const phrase = (params?.phrase || "").toString().trim().toLowerCase();
 
-        if (secretWord !== "SATOSHI") {
-          addLog(`[TX REVERT] unlockVault("${secretWord}"): require(hash == HASH_LOCK) failed! Incorrect secret word.`, "error");
-          return NextResponse.json({ error: "Execution Reverted: Incorrect secret passphrase!", team }, { status: 400 });
+        if (phrase !== targetPhrase) {
+          addLog(`[TX REVERT] submitPassphrase("${phrase}"): require(keccak256(phrase) == COMMITMENT) failed! Hash mismatch.`, "error");
+          return NextResponse.json({ error: "Execution Reverted: Hash mismatch", team }, { status: 400 });
         }
 
         v4.isUnlocked = true;
-        addLog(`[TX SUCCESS] unlockVault("SATOSHI") verified! Hash matched. isUnlocked set to true!`, "success");
+        addLog(`[TX SUCCESS] submitPassphrase() verified! isUnlocked set to true.`, "success");
         saveDatabase(db);
-        return NextResponse.json({ success: true, team, message: "Vault 4 unlocked! You may now call drainFunds()." });
+        return NextResponse.json({ success: true, team, message: "Passphrase accepted. Vault unlocked." });
       }
 
-      if (action === "drainFunds") {
+      if (action === "drain") {
         if (!v4.isUnlocked) {
-          addLog(`[TX REVERT] drainFunds(): require(isUnlocked) failed! Vault is still locked.`, "error");
-          return NextResponse.json({ error: "Execution Reverted: Vault is still locked!", team }, { status: 400 });
+          addLog(`[TX REVERT] drain(): require(isUnlocked) failed! Vault remains locked.`, "error");
+          return NextResponse.json({ error: "Execution Reverted: Locked", team }, { status: 400 });
         }
 
         if (v4.isDrained) {
@@ -249,41 +267,48 @@ export async function POST(req: NextRequest) {
         recalculateTeamTotal(team);
         team.lastScoreTimestamp = Date.now();
 
-        addLog(`[EXPLOIT SUCCESS] drainFunds() executed! 250 ETH drained! +200 Points awarded!`, "success");
+        addLog(`[EXPLOIT SUCCESS] drain() executed! 250 ETH drained! +200 Points awarded!`, "success");
         addActivity({
           teamName: team.name,
-          action: "Exploited Vault 4: Passphrase Hash Lock",
+          action: "Solved Vault 4",
           pointsAdded: 200,
           round: "ROUND_1",
         });
 
         saveDatabase(db);
-        return NextResponse.json({ success: true, team, pointsAwarded: 200, message: "Passphrase lock broken! +200 points awarded." });
+        return NextResponse.json({ success: true, team, pointsAwarded: 200, message: "Vault 4 drained! +200 points awarded." });
       }
     }
 
-    // VAULT 5: The Multi-Sig Sybil Approval Flaw (200 Pts)
+    // ==========================================
+    // VAULT 5: VaultFive.sol (200 Pts)
+    // ==========================================
     if (vault === 5) {
       const v5 = team.round1.vault5;
 
-      if (action === "approveDrain") {
-        v5.currentApprovals += 1;
-        addLog(`[TX SUCCESS] approveDrain() called by ${team.walletAddress}. Approvals: ${v5.currentApprovals}/${v5.requiredApprovals}.`, "success");
+      if (action === "registerVoter") {
+        v5.hasStake = true;
+        addLog(`[TX SUCCESS] registerVoter() executed. Voter stake recorded for ${team.walletAddress}.`, "success");
         saveDatabase(db);
-        return NextResponse.json({
-          success: true,
-          team,
-          message: `Approval recorded (${v5.currentApprovals}/${v5.requiredApprovals})`,
-        });
+        return NextResponse.json({ success: true, team, message: "Voter registered with stake." });
       }
 
-      if (action === "claimMultiSigTreasury") {
-        if (v5.currentApprovals < v5.requiredApprovals) {
-          addLog(`[TX REVERT] claimMultiSigTreasury(): require(currentApprovals >= 3) failed! (${v5.currentApprovals}/3 approvals)`, "error");
-          return NextResponse.json(
-            { error: `Execution Reverted: Need at least 3 approvals (Current: ${v5.currentApprovals})`, team },
-            { status: 400 }
-          );
+      if (action === "castVote") {
+        if (!v5.hasStake) {
+          addLog(`[TX REVERT] castVote(): require(stake[msg.sender] > 0) failed! No stake.`, "error");
+          return NextResponse.json({ error: "Execution Reverted: No voter stake registered", team }, { status: 400 });
+        }
+
+        v5.votes += 1;
+        addLog(`[TX SUCCESS] castVote() accepted. Total votes recorded: ${v5.votes}/${v5.quorum}.`, "success");
+        saveDatabase(db);
+        return NextResponse.json({ success: true, team, message: `Vote recorded (${v5.votes}/${v5.quorum})` });
+      }
+
+      if (action === "releaseBounty") {
+        if (v5.votes < v5.quorum) {
+          addLog(`[TX REVERT] releaseBounty(): require(votes >= quorum) failed! (${v5.votes}/${v5.quorum} votes)`, "error");
+          return NextResponse.json({ error: `Execution Reverted: Quorum not reached (${v5.votes}/${v5.quorum})`, team }, { status: 400 });
         }
 
         if (v5.isDrained) {
@@ -297,16 +322,16 @@ export async function POST(req: NextRequest) {
         recalculateTeamTotal(team);
         team.lastScoreTimestamp = Date.now();
 
-        addLog(`[EXPLOIT SUCCESS] claimMultiSigTreasury() executed! 500 ETH drained! +200 Points awarded!`, "success");
+        addLog(`[EXPLOIT SUCCESS] releaseBounty() executed! 500 ETH drained! +200 Points awarded!`, "success");
         addActivity({
           teamName: team.name,
-          action: "Exploited Vault 5: Multi-Sig Approval Sybil Flaw",
+          action: "Solved Vault 5",
           pointsAdded: 200,
           round: "ROUND_1",
         });
 
         saveDatabase(db);
-        return NextResponse.json({ success: true, team, pointsAwarded: 200, message: "Multi-Sig treasury drained! +200 points awarded." });
+        return NextResponse.json({ success: true, team, pointsAwarded: 200, message: "Bounty released! +200 points awarded." });
       }
     }
 

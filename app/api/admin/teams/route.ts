@@ -52,11 +52,11 @@ export async function POST(req: NextRequest) {
         lastScoreTimestamp: Date.now(),
         round1: {
           gasPriceGwei: 20,
-          vault1: { balance: 50, admin: "0x000000000000000000000000000000000000dEaD", isDrained: false },
+          vault1: { balance: 50, owner: "0x000000000000000000000000000000000000dEaD", isDrained: false },
           vault2: { balance: 1000, withdrawalLimit: 100, isDrained: false },
-          vault3: { balance: 500, isDrained: false, secretPinRevealed: false },
+          vault3: { balance: 500, isDrained: false, storageHashRevealed: false },
           vault4: { balance: 250, isUnlocked: false, isDrained: false },
-          vault5: { balance: 500, currentApprovals: 0, requiredApprovals: 3, isDrained: false },
+          vault5: { balance: 500, votes: 0, quorum: 3, hasStake: false, isDrained: false },
           terminalLogs: [
             {
               id: "log_init",
@@ -132,11 +132,11 @@ export async function POST(req: NextRequest) {
       team.lastScoreTimestamp = Date.now();
       team.round1 = {
         gasPriceGwei: 20,
-        vault1: { balance: 50, admin: "0x000000000000000000000000000000000000dEaD", isDrained: false },
+        vault1: { balance: 50, owner: "0x000000000000000000000000000000000000dEaD", isDrained: false },
         vault2: { balance: 1000, withdrawalLimit: 100, isDrained: false },
-        vault3: { balance: 500, isDrained: false, secretPinRevealed: false },
+        vault3: { balance: 500, isDrained: false, storageHashRevealed: false },
         vault4: { balance: 250, isUnlocked: false, isDrained: false },
-        vault5: { balance: 500, currentApprovals: 0, requiredApprovals: 3, isDrained: false },
+        vault5: { balance: 500, votes: 0, quorum: 3, hasStake: false, isDrained: false },
         terminalLogs: [
           {
             id: "log_reset",

@@ -117,6 +117,8 @@ contract VaultOne {
         vaultBalance = 50 ether;
     }
 
+    // HINT: Calculate the auth code using the contract's private salt (authCode == salt * 3)
+    // to claim ownership of the vault before calling withdraw.
     function updateSecurity(uint256 authCode) external {
         require(authCode == salt * 3, "Verification failed: Invalid auth code");
         owner = msg.sender;
@@ -135,6 +137,8 @@ contract VaultTwo {
     uint256 public vaultBalance = 1000;
     uint256 public withdrawalLimit = 100;
 
+    // HINT: setLimit() lacks access control (onlyOwner)!
+    // You can raise withdrawalLimit up to 1000 tokens before withdrawing.
     function setLimit(uint256 newLimit) external {
         require(newLimit <= 1000, "Limit cannot exceed 1000");
         withdrawalLimit = newLimit;
@@ -154,10 +158,13 @@ contract VaultThree {
     uint256 public vaultBalance = 500 ether;
     uint256 private constant SEED = 0x1337;
 
+    // HINT 1: Call getStorageHash() or calculate (0x1337 ^ 0x0ABC) to reveal the security key.
     function getStorageHash() external pure returns (uint256) {
         return SEED ^ 0x0ABC;
     }
 
+    // HINT 2: The protocol channel requires an exact gas price of 42 Gwei
+    // Set your Simulated Gas Price to 42 Gwei at the top of the console.
     function unlockEmergency(uint256 securityKey) external payable {
         require(tx.gasprice == 42, "Channel rejected: gas price mismatch");
         require(securityKey == (SEED ^ 0x0ABC), "Invalid security key");
@@ -174,6 +181,8 @@ contract VaultFour {
     uint256 public vaultBalance = 250 ether;
     bool public isUnlocked = false;
 
+    // HINT: The commitment hash is keccak256 of the block #0 name in lowercase ("genesis")
+    // Use previewHash("genesis") to inspect the hash output.
     bytes32 public constant COMMITMENT = 0xae340798e98ec72093a61f5ff051f67f6264ffea4a56a6442ed53ba7d4c9d919;
 
     function previewHash(string memory input) external pure returns (bytes32) {
@@ -203,10 +212,13 @@ contract VaultFive {
     uint256 public votes;
     mapping(address => uint256) public stake;
 
+    // HINT 1: First call registerVoter() to record your voter stake.
     function registerVoter() external {
         stake[msg.sender] = 1;
     }
 
+    // HINT 2: Notice stake is not deducted and duplicate calls are not blocked!
+    // A registered voter can invoke castVote() multiple times to reach the quorum of 3.
     function castVote() external {
         require(stake[msg.sender] > 0, "No voter stake registered");
         votes += 1;
@@ -246,11 +258,10 @@ contract VaultFive {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as 1 | 2 | 3 | 4 | 5)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 ${
-                activeTab === tab.id
-                  ? "bg-indigo-600 border-indigo-400 text-white shadow-glowIndigo"
-                  : "bg-[#141824] border-slate-800 text-slate-400 hover:text-white"
-              }`}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 ${activeTab === tab.id
+                ? "bg-indigo-600 border-indigo-400 text-white shadow-glowIndigo"
+                : "bg-[#141824] border-slate-800 text-slate-400 hover:text-white"
+                }`}
             >
               {tab.drained ? (
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
@@ -274,12 +285,12 @@ contract VaultFive {
               {activeTab === 1
                 ? "VaultOne.sol"
                 : activeTab === 2
-                ? "VaultTwo.sol"
-                : activeTab === 3
-                ? "VaultThree.sol"
-                : activeTab === 4
-                ? "VaultFour.sol"
-                : "VaultFive.sol"}
+                  ? "VaultTwo.sol"
+                  : activeTab === 3
+                    ? "VaultThree.sol"
+                    : activeTab === 4
+                      ? "VaultFour.sol"
+                      : "VaultFive.sol"}
             </span>
             <span className="text-[11px] text-slate-500">Read-Only Solidity Viewer</span>
           </div>
@@ -289,12 +300,12 @@ contract VaultFive {
               {(activeTab === 1
                 ? vault1Code
                 : activeTab === 2
-                ? vault2Code
-                : activeTab === 3
-                ? vault3Code
-                : activeTab === 4
-                ? vault4Code
-                : vault5Code
+                  ? vault2Code
+                  : activeTab === 3
+                    ? vault3Code
+                    : activeTab === 4
+                      ? vault4Code
+                      : vault5Code
               )
                 .split("\n")
                 .map((line, idx) => (
@@ -304,14 +315,16 @@ contract VaultFive {
                     </span>
                     <span
                       className={`table-cell ${
-                        line.includes("require")
+                        line.includes("// HINT")
+                          ? "text-amber-300 font-semibold bg-amber-950/25 px-1 rounded"
+                          : line.includes("require")
                           ? "text-amber-300"
                           : line.includes("function")
                           ? "text-indigo-300 font-semibold"
                           : line.includes("external") || line.includes("public")
                           ? "text-sky-300"
                           : line.includes("//")
-                          ? "text-slate-500 italic"
+                          ? "text-slate-400 italic"
                           : "text-slate-300"
                       }`}
                     >
@@ -353,33 +366,32 @@ contract VaultFive {
                   {activeTab === 1
                     ? `${v1?.balance ?? 50} ETH`
                     : activeTab === 2
-                    ? `${v2?.balance ?? 1000} CLUB`
-                    : activeTab === 3
-                    ? `${v3?.balance ?? 500} ETH`
-                    : activeTab === 4
-                    ? `${v4?.balance ?? 250} ETH`
-                    : `${v5?.balance ?? 500} ETH`}
+                      ? `${v2?.balance ?? 1000} CLUB`
+                      : activeTab === 3
+                        ? `${v3?.balance ?? 500} ETH`
+                        : activeTab === 4
+                          ? `${v4?.balance ?? 250} ETH`
+                          : `${v5?.balance ?? 500} ETH`}
                 </span>
               </div>
 
               <div className="p-3 rounded-xl bg-black/40 border border-slate-800">
                 <span className="text-slate-400 block text-[11px]">Status:</span>
                 <span
-                  className={`text-xs font-bold flex items-center gap-1 mt-1 ${
-                    (activeTab === 1 && v1?.isDrained) ||
+                  className={`text-xs font-bold flex items-center gap-1 mt-1 ${(activeTab === 1 && v1?.isDrained) ||
                     (activeTab === 2 && v2?.isDrained) ||
                     (activeTab === 3 && v3?.isDrained) ||
                     (activeTab === 4 && v4?.isDrained) ||
                     (activeTab === 5 && v5?.isDrained)
-                      ? "text-emerald-400"
-                      : "text-indigo-400"
-                  }`}
+                    ? "text-emerald-400"
+                    : "text-indigo-400"
+                    }`}
                 >
                   {(activeTab === 1 && v1?.isDrained) ||
-                  (activeTab === 2 && v2?.isDrained) ||
-                  (activeTab === 3 && v3?.isDrained) ||
-                  (activeTab === 4 && v4?.isDrained) ||
-                  (activeTab === 5 && v5?.isDrained) ? (
+                    (activeTab === 2 && v2?.isDrained) ||
+                    (activeTab === 3 && v3?.isDrained) ||
+                    (activeTab === 4 && v4?.isDrained) ||
+                    (activeTab === 5 && v5?.isDrained) ? (
                     <>
                       <Unlock className="w-3.5 h-3.5" /> DRAINED (+AWARDED)
                     </>
@@ -465,11 +477,10 @@ contract VaultFive {
                   </div>
                   <div>
                     <span
-                      className={`text-[11px] font-bold px-2 py-0.5 rounded ${
-                        (v5?.votes ?? 0) >= (v5?.quorum ?? 3)
-                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                          : "bg-amber-500/20 text-amber-300 border border-amber-500/40"
-                      }`}
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded ${(v5?.votes ?? 0) >= (v5?.quorum ?? 3)
+                        ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                        : "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                        }`}
                     >
                       Stake: {v5?.hasStake ? "Registered" : "None"}
                     </span>
@@ -724,13 +735,12 @@ contract VaultFive {
                 {(r1?.terminalLogs || []).map((log: any) => (
                   <div
                     key={log.id}
-                    className={`leading-relaxed ${
-                      log.type === "success"
-                        ? "text-emerald-400"
-                        : log.type === "error"
+                    className={`leading-relaxed ${log.type === "success"
+                      ? "text-emerald-400"
+                      : log.type === "error"
                         ? "text-rose-400"
                         : "text-slate-400"
-                    }`}
+                      }`}
                   >
                     <span className="text-slate-600 mr-2">
                       [{new Date(log.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}]

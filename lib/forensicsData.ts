@@ -2,8 +2,10 @@ export interface ForensicsTx {
   hash: string;
   blockNumber: number;
   timestamp: string;
-  from: string;
-  to: string;
+  from: string; // Source of funds (who lost / sent the funds)
+  to: string;   // Destination of funds (who received the funds)
+  caller?: string; // Contract caller / initiator
+  contractTarget?: string; // Contract targeted
   method: string;
   value: string; // ETH value
   tokenSymbol?: string;
@@ -142,8 +144,10 @@ export const FORENSICS_TRANSACTIONS: ForensicsTx[] = [
     hash: "0xTx9a4b1c8e7f223100dfac892716301bbac4910283c748261904a6217482910fa",
     blockNumber: 18491035,
     timestamp: "0 mins (The Heist)",
-    from: "0xdeadBEEF8928372b6471448b11162491aD46dEAd",
-    to: "0x1111979b0c609A5a8C6734125b0451C2e591DA3b",
+    from: "0x1111979b0c609A5a8C6734125b0451C2e591DA3b", // Victim Vault (Source of stolen funds)
+    to: "0xdeadBEEF8928372b6471448b11162491aD46dEAd",   // Hacker Main Exploiter (Recipient / Drainer)
+    caller: "0xdeadBEEF8928372b6471448b11162491aD46dEAd",
+    contractTarget: "0x1111979b0c609A5a8C6734125b0451C2e591DA3b",
     method: "drainTokens(address,uint256)",
     value: "0.00 ETH",
     tokenSymbol: "CLUB",
@@ -153,7 +157,7 @@ export const FORENSICS_TRANSACTIONS: ForensicsTx[] = [
     status: "Success",
     inputDataHex: "0x5a45524f5f4441595f425245414348",
     inputDataDecoded: "ZERO_DAY_BREACH",
-    memo: "Exploit execution transaction targeting Victim Vault.",
+    memo: "Zero-Day Heist: 1,000,000 CLUB drained from Victim Vault into Hacker Main wallet.",
   },
   {
     hash: "0xTx1001aaccb12398471928374619283746192837461928374619283746192837aa",

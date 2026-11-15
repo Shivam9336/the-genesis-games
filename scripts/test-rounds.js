@@ -93,6 +93,29 @@ async function testAll() {
   const v5Data = await v5Res.json();
   console.log("6. Round 1 Vault 5 Exploit:", v5Data.message);
 
+  // 6.5. Test Round 2 (Forensics Ledger & Checkpoints)
+  console.log("=== Testing Round 2 (On-Chain Forensics Investigation) ===");
+  const r2Answers = [
+    { id: "c1", ans: "0xdeadBEEF8928372b6471448b11162491aD46dEAd" },
+    { id: "c2", ans: "ZERO_DAY_BREACH" },
+    { id: "c3", ans: "0x77776a9117b2b73010b91e7041f0212dbd1c7777" },
+    { id: "c4", ans: "0x8888c39e240a1b244793fdf6c63a76bbd5068888" },
+    { id: "c5", ans: "moriarty.eth" },
+  ];
+
+  for (const item of r2Answers) {
+    const cpRes = await fetch(`${BASE}/api/round2/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ teamId, checkpointId: item.id, answer: item.ans }),
+    });
+    const cpData = await cpRes.json();
+    if (!cpData.correct) {
+      throw new Error(`Round 2 ${item.id} verification failed: ${JSON.stringify(cpData)}`);
+    }
+    console.log(`  Round 2 ${item.id} [${item.ans}] verified: +200 pts`);
+  }
+
   // 7. Test Round 3 (4 contracts: 2 safe, 2 unsafe)
   console.log("=== Testing Round 3 (The Honeypot Casino with 4 contracts) ===");
   // Team 1 allocates 250 in Safe 1 (pool_1) and 250 in Safe 2 (pool_2)

@@ -113,7 +113,8 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
     if (selectedFilter !== "ALL") {
       const matchFrom = tx.from.toLowerCase() === selectedFilter.toLowerCase();
       const matchTo = tx.to.toLowerCase() === selectedFilter.toLowerCase();
-      if (!matchFrom && !matchTo) return false;
+      const matchCaller = !!(tx.caller && tx.caller.toLowerCase() === selectedFilter.toLowerCase());
+      if (!matchFrom && !matchTo && !matchCaller) return false;
     }
 
     if (!searchQuery.trim()) return true;
@@ -339,9 +340,9 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                 <thead className="bg-black/60 text-xs uppercase text-slate-400 border-b border-slate-800 font-bold">
                   <tr>
                     <th className="py-4 px-4 w-28">Timeline</th>
-                    <th className="py-4 px-4">FROM (Sender)</th>
+                    <th className="py-4 px-4">FROM (Source of Funds)</th>
                     <th className="py-4 px-2 text-center w-10">Flow</th>
-                    <th className="py-4 px-4">TO (Recipient)</th>
+                    <th className="py-4 px-4">TO (Destination / Recipient)</th>
                     <th className="py-4 px-4 text-emerald-400">HOW MUCH (Amount)</th>
                     <th className="py-4 px-4">Input Data / Memo</th>
                     <th className="py-4 px-4 text-right">Details</th>
@@ -454,6 +455,11 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                               <span className="text-[11px] text-slate-400 block font-sans">
                                 {tx.method.split("(")[0]}()
                               </span>
+                              {tx.caller && (
+                                <span className="inline-block text-[10px] text-rose-400 font-sans font-semibold bg-rose-950/40 px-1.5 py-0.5 rounded border border-rose-500/20">
+                                  Caller: {getAddressLabel(tx.caller).split(" ")[0]}
+                                </span>
+                              )}
                             </div>
                           </td>
 
@@ -662,9 +668,9 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                   </span>
                 </div>
 
-                {/* Sender */}
+                {/* Source of Funds */}
                 <div className="p-3.5 rounded-xl bg-black/50 border border-slate-800 space-y-1">
-                  <span className="text-xs text-slate-400 block font-sans">Sender (FROM):</span>
+                  <span className="text-xs text-slate-400 block font-sans">Source of Funds (FROM):</span>
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <span className="text-sm font-bold text-indigo-300 block">
@@ -690,7 +696,7 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
 
                 {/* Recipient */}
                 <div className="p-3.5 rounded-xl bg-black/50 border border-slate-800 space-y-1">
-                  <span className="text-xs text-slate-400 block font-sans">Recipient (TO):</span>
+                  <span className="text-xs text-slate-400 block font-sans">Destination of Funds (TO):</span>
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <span className="text-sm font-bold text-sky-300 block">
@@ -714,6 +720,36 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                   </div>
                 </div>
 
+                {/* Contract Exploit Caller if applicable */}
+                {selectedTx.caller && (
+                  <div className="p-3.5 rounded-xl bg-rose-950/30 border border-rose-500/40 space-y-1 md:col-span-2">
+                    <span className="text-xs text-rose-400 block font-sans font-bold flex items-center gap-1.5">
+                      <ShieldAlert className="w-3.5 h-3.5 text-rose-400" /> Contract Exploit Caller (Initiator):
+                    </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="text-sm font-bold text-white block">
+                          {getAddressLabel(selectedTx.caller)}
+                        </span>
+                        <span className="text-xs text-slate-300 font-mono break-all">
+                          {selectedTx.caller}
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => handleCopy(selectedTx.caller!)}
+                        className="p-1 hover:text-white text-rose-300"
+                        title="Copy Caller Address"
+                      >
+                        {copiedText === selectedTx.caller ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 <div className="p-3.5 rounded-xl bg-black/50 border border-slate-800 space-y-1">
                   <span className="text-xs text-slate-400 block font-sans">Transferred Assets:</span>
                   <span className="text-emerald-400 font-black font-mono text-lg block">
@@ -727,6 +763,16 @@ export default function Round2View({ team, onRefreshTeam, isLocked }: Round2View
                     {selectedTx.gasUsed.toLocaleString()} units @ {selectedTx.gasPrice}
                   </span>
                 </div>
+
+                {/* Audit Memo note */}
+                {selectedTx.memo && (
+                  <div className="p-3.5 rounded-xl bg-[#141824] border border-slate-800 space-y-1 md:col-span-2">
+                    <span className="text-xs text-slate-400 block font-sans">Audit Ledger Note:</span>
+                    <p className="text-xs text-slate-200 leading-relaxed font-sans">
+                      {selectedTx.memo}
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Input Data / Calldata Section */}

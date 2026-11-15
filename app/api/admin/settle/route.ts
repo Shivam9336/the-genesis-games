@@ -62,6 +62,59 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    if (action === "settle_r4" || action === "settle_r4_all" || action === "end_and_grade_r4") {
+      let settledCount = 0;
+
+      for (const team of Object.values(db.teams)) {
+        const slots1 = team.round4.puzzle1.slots || [];
+        const sim1 = simulatePuzzle1(slots1);
+        team.round4.puzzle1.score = sim1.totalScore;
+        team.round4.puzzle1.submitted = true;
+        team.round4.puzzle1.executionLogs = sim1.steps.map((s) => ({
+          step: s.step,
+          txId: s.txId,
+          description: s.reason,
+          tipAwarded: s.tipAwarded,
+          status: s.status,
+        }));
+
+        const slots2 = team.round4.puzzle2.slots || [];
+        const sim2 = simulatePuzzle2(slots2);
+        team.round4.puzzle2.score = sim2.totalScore;
+        team.round4.puzzle2.submitted = true;
+        team.round4.puzzle2.executionLogs = sim2.steps.map((s) => ({
+          step: s.step,
+          txId: s.txId,
+          description: s.reason,
+          tipAwarded: s.tipAwarded,
+          status: s.status,
+        }));
+
+        team.scores.r4 = Math.min(1000, Math.max(0, sim1.totalScore + sim2.totalScore));
+        recalculateTeamTotal(team);
+        team.lastScoreTimestamp = Date.now();
+        settledCount++;
+      }
+
+      db.system.round4Puzzle1Settled = true;
+      db.system.round4Puzzle2Settled = true;
+      db.system.isLocked = true;
+
+      addActivity({
+        teamName: "Admin",
+        action: `Settled and graded Round 4 for ${settledCount} teams. Inputs locked.`,
+        pointsAdded: 0,
+        round: "ROUND_4_PUZZLE_1",
+      });
+
+      saveDatabase(db);
+      return NextResponse.json({
+        success: true,
+        message: `Round 4 settled and graded for ${settledCount} teams. All inputs locked.`,
+        teams: db.teams,
+      });
+    }
+
     if (action === "settle_r4_p1") {
       let settledCount = 0;
 
@@ -71,6 +124,13 @@ export async function POST(req: NextRequest) {
         const p1Score = sim.totalScore;
         team.round4.puzzle1.score = p1Score;
         team.round4.puzzle1.submitted = true;
+        team.round4.puzzle1.executionLogs = sim.steps.map((s) => ({
+          step: s.step,
+          txId: s.txId,
+          description: s.reason,
+          tipAwarded: s.tipAwarded,
+          status: s.status,
+        }));
         
         // r4 is p1 + p2
         const p2Score = team.round4.puzzle2.score || 0;
@@ -106,6 +166,13 @@ export async function POST(req: NextRequest) {
         const p2Score = sim.totalScore;
         team.round4.puzzle2.score = p2Score;
         team.round4.puzzle2.submitted = true;
+        team.round4.puzzle2.executionLogs = sim.steps.map((s) => ({
+          step: s.step,
+          txId: s.txId,
+          description: s.reason,
+          tipAwarded: s.tipAwarded,
+          status: s.status,
+        }));
 
         const p1Score = team.round4.puzzle1.score || 0;
         team.scores.r4 = Math.min(1000, p1Score + p2Score);

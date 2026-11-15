@@ -1,22 +1,22 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Boxes,
   Cpu,
   RotateCcw,
-  Play,
   CheckCircle2,
   Flame,
   Plus,
   Trash2,
   Zap,
+  Lock,
+  Award,
 } from "lucide-react";
 import { Team } from "@/lib/types";
 import {
   PUZZLE_1_CONFIG,
   PUZZLE_2_CONFIG,
-  SimulationResult,
 } from "@/lib/blockBuilderData";
 import { playSound } from "@/lib/sound";
 
@@ -25,13 +25,15 @@ interface Round4ViewProps {
   puzzleNumber: 1 | 2;
   onRefreshTeam: () => void;
   isLocked?: boolean;
+  isSettled?: boolean;
 }
 
 export default function Round4View({
   team,
   puzzleNumber,
   onRefreshTeam,
-  isLocked,
+  isLocked = false,
+  isSettled = false,
 }: Round4ViewProps) {
   const config = puzzleNumber === 1 ? PUZZLE_1_CONFIG : PUZZLE_2_CONFIG;
   const maxSlots = config.maxSlots;
@@ -51,13 +53,26 @@ export default function Round4View({
       ? (team?.round4?.puzzle1?.score ?? 0)
       : (team?.round4?.puzzle2?.score ?? 0);
 
+  const executionLogs =
+    puzzleNumber === 1
+      ? team?.round4?.puzzle1?.executionLogs || []
+      : team?.round4?.puzzle2?.executionLogs || [];
+
+  // Disable inputs if locked by organizer or if team already locked/submitted
+  const isInputDisabled = Boolean(isLocked || isSubmitted);
+
   const [selectedSlots, setSelectedSlots] = useState<string[]>(savedSlots);
-  const [simulationResult, setSimulationResult] = useState<SimulationResult | null>(null);
-  const [simulating, setSimulating] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
 
+  // Sync selectedSlots when savedSlots in team updates
+  useEffect(() => {
+    if (savedSlots && savedSlots.length > 0) {
+      setSelectedSlots(savedSlots);
+    }
+  }, [savedSlots]);
+
   const handleAddTxToSlot = (txId: string) => {
-    if (isLocked) return;
+    if (isInputDisabled) return;
     if (selectedSlots.includes(txId)) {
       setSelectedSlots(selectedSlots.filter((id) => id !== txId));
       playSound("click");
@@ -72,46 +87,21 @@ export default function Round4View({
   };
 
   const handleRemoveSlot = (index: number) => {
-    if (isLocked) return;
+    if (isInputDisabled) return;
     playSound("click");
     const updated = [...selectedSlots];
     updated.splice(index, 1);
     setSelectedSlots(updated);
   };
 
-  const handleSimulate = async () => {
-    if (selectedSlots.length === 0) return;
-    setSimulating(true);
+  const handleClearSlots = () => {
+    if (isInputDisabled) return;
     playSound("click");
-
-    try {
-      const res = await fetch("/api/round4/simulate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          puzzle: puzzleNumber,
-          slots: selectedSlots,
-        }),
-      });
-
-      const data = await res.json();
-      if (res.ok && data.result) {
-        setSimulationResult(data.result);
-        if (data.result.revertsCount > 0) {
-          playSound("error");
-        } else {
-          playSound("unlock");
-        }
-      }
-    } catch (err) {
-      playSound("error");
-    } finally {
-      setSimulating(false);
-    }
+    setSelectedSlots([]);
   };
 
   const handleSubmitBlock = async () => {
-    if (isLocked || selectedSlots.length === 0) return;
+    if (isInputDisabled || selectedSlots.length === 0 || submitting) return;
     setSubmitting(true);
     playSound("click");
 
@@ -129,7 +119,6 @@ export default function Round4View({
       const data = await res.json();
       if (res.ok) {
         playSound("success");
-        setSimulationResult(data.simulation);
         onRefreshTeam();
       } else {
         playSound("error");
@@ -161,15 +150,28 @@ export default function Round4View({
 
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-xl bg-black/50 border border-slate-800 text-xs md:text-sm">
-            <span className="text-slate-400 block text-xs font-sans">CURRENT SCORE</span>
-            <span className="text-lg font-bold text-amber-400 font-mono">
-              {currentScore} / {config.maxScore} PTS
+            <span className="text-slate-400 block text-xs font-sans">
+              {isSettled ? "OFFICIAL SCORE" : "SUBMISSION STATUS"}
+            </span>
+            <span className="text-lg font-bold font-mono text-amber-400">
+              {isSettled
+                ? `${currentScore} / ${config.maxScore} PTS`
+                : isSubmitted
+                ? "LOCKED (Grading Pending)"
+                : `UNLOCKED (0 / ${config.maxScore} PTS)`}
             </span>
           </div>
 
           {isSubmitted && (
-            <span className="text-xs md:text-sm px-3.5 py-2 rounded-xl bg-emerald-950/60 text-emerald-300 border border-emerald-500/40 font-bold flex items-center gap-2 shadow-glowEmerald">
-              <CheckCircle2 className="w-4 h-4" /> BLOCK LOCKED
+            <span
+              className={`text-xs md:text-sm px-3.5 py-2 rounded-xl font-bold flex items-center gap-2 ${
+                isSettled
+                  ? "bg-indigo-950/60 text-indigo-300 border border-indigo-500/40 shadow-glowIndigo"
+                  : "bg-emerald-950/60 text-emerald-300 border border-emerald-500/40 shadow-glowEmerald"
+              }`}
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              {isSettled ? "GRADED & SETTLED" : "BLOCK LOCKED"}
             </span>
           )}
         </div>
@@ -215,7 +217,9 @@ export default function Round4View({
               <span className="text-xs font-bold text-white flex items-center gap-2">
                 <Flame className="w-4 h-4 text-amber-400" /> PENDING MEMPOOL (6)
               </span>
-              <span className="text-[11px] text-slate-400">Click to assign slot</span>
+              <span className="text-[11px] text-slate-400">
+                {isInputDisabled ? "Locked" : "Click to assign slot"}
+              </span>
             </div>
 
             <div className="space-y-2.5">
@@ -227,9 +231,13 @@ export default function Round4View({
                   <div
                     key={tx.id}
                     onClick={() => handleAddTxToSlot(tx.id)}
-                    className={`p-3 rounded-xl border cursor-pointer transition-all ${
+                    className={`p-3 rounded-xl border transition-all ${
+                      isInputDisabled ? "cursor-not-allowed" : "cursor-pointer"
+                    } ${
                       isSelected
                         ? "bg-indigo-950/40 border-indigo-500 text-white shadow-glowIndigo"
+                        : isInputDisabled
+                        ? "bg-black/20 border-slate-800/80 text-slate-400"
                         : "bg-black/30 border-slate-800 hover:border-slate-600 text-slate-300"
                     }`}
                   >
@@ -271,9 +279,13 @@ export default function Round4View({
                 <Boxes className="w-4 h-4 text-indigo-400" /> BLOCK SEQUENCER ({maxSlots} SLOTS)
               </span>
               <button
-                onClick={() => setSelectedSlots([])}
-                disabled={isLocked}
-                className="text-[11px] text-slate-400 hover:text-white flex items-center gap-1"
+                onClick={handleClearSlots}
+                disabled={isInputDisabled || selectedSlots.length === 0}
+                className={`text-[11px] flex items-center gap-1 transition-colors ${
+                  isInputDisabled || selectedSlots.length === 0
+                    ? "text-slate-600 cursor-not-allowed"
+                    : "text-slate-400 hover:text-white"
+                }`}
               >
                 <RotateCcw className="w-3 h-3" /> Clear
               </button>
@@ -295,7 +307,7 @@ export default function Round4View({
                     }`}
                   >
                     <div className="flex items-center gap-2.5 truncate">
-                      <span className="w-6 h-6 rounded-lg bg-black/60 border border-slate-700 flex items-center justify-center font-bold text-xs text-amber-400">
+                      <span className="w-6 h-6 rounded-lg bg-black/60 border border-slate-700 flex items-center justify-center font-bold text-xs text-amber-400 flex-shrink-0">
                         {idx + 1}
                       </span>
                       {tx ? (
@@ -310,11 +322,11 @@ export default function Round4View({
                       )}
                     </div>
 
-                    {tx && (
+                    {!isInputDisabled && tx && (
                       <button
                         onClick={() => handleRemoveSlot(idx)}
-                        disabled={isLocked}
-                        className="p-1 text-slate-500 hover:text-rose-400"
+                        className="p-1 text-slate-500 hover:text-rose-400 transition-colors"
+                        title="Remove transaction"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -324,68 +336,103 @@ export default function Round4View({
               })}
             </div>
 
-            {/* Controls */}
-            <div className="space-y-2 pt-2">
-              <button
-                onClick={handleSimulate}
-                disabled={selectedSlots.length === 0 || simulating}
-                className="w-full py-2 bg-[#141824] hover:bg-[#1c2234] border border-slate-700 text-sky-300 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
-              >
-                <Play className="w-3.5 h-3.5" /> Preview Simulation
-              </button>
+            {/* Controls / Submission status */}
+            {!isSubmitted ? (
+              <div className="space-y-2 pt-2">
+                <button
+                  onClick={handleSubmitBlock}
+                  disabled={isInputDisabled || selectedSlots.length === 0 || submitting}
+                  className="w-full py-3 bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-glowIndigo"
+                >
+                  <Zap className="w-4 h-4" />
+                  {submitting
+                    ? "Locking Sequence..."
+                    : `Lock Block Submission (${selectedSlots.length}/${maxSlots} Selected)`}
+                </button>
 
-              <button
-                onClick={handleSubmitBlock}
-                disabled={isLocked || selectedSlots.length === 0 || submitting}
-                className="w-full py-2.5 bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-glowIndigo"
-              >
-                <Zap className="w-4 h-4" /> Lock Block Submission
-              </button>
-            </div>
-
-            <p className="text-[10px] text-slate-400 leading-tight">
-              Rule: Reverted transactions incur a <strong className="text-rose-400">-100 Pts</strong> penalty.
-            </p>
+                <p className="text-[10px] text-slate-400 leading-tight">
+                  Rule: Reverted transactions incur a <strong className="text-rose-400">-100 Pts</strong> penalty. Once locked, selection cannot be changed.
+                </p>
+              </div>
+            ) : !isSettled ? (
+              <div className="p-4 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 space-y-2">
+                <div className="flex items-center gap-2 font-bold text-xs uppercase tracking-wider">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <span>Block Sequence Locked</span>
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Your block sequence of <strong className="text-white">{selectedSlots.length} transactions</strong> has been submitted and permanently locked.
+                </p>
+                <div className="p-2.5 rounded-lg bg-black/40 border border-emerald-900/60 text-[11px] text-emerald-400/90 flex items-center gap-2">
+                  <Lock className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span>Results will be declared when the admin ends and grades Round 4.</span>
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 rounded-xl bg-indigo-950/40 border border-indigo-500/40 text-indigo-300 space-y-2">
+                <div className="flex items-center justify-between font-bold text-xs uppercase tracking-wider">
+                  <span className="flex items-center gap-2">
+                    <Award className="w-4 h-4 text-amber-400" />
+                    <span>Graded & Settled</span>
+                  </span>
+                  <span className="text-amber-400 text-sm font-mono">
+                    {currentScore} / {config.maxScore} PTS
+                  </span>
+                </div>
+                <p className="text-xs text-slate-300">
+                  The administrator has concluded Round 4. Official execution results are shown below.
+                </p>
+              </div>
+            )}
           </div>
 
-          {/* Simulation Output Drawer */}
-          {simulationResult && (
+          {/* Official Grading Report - ONLY shown after admin settlement */}
+          {isSettled && (
             <div className="p-4 rounded-2xl bg-black/80 border border-slate-800 space-y-3 animate-fadeIn text-xs">
               <div className="flex items-center justify-between pb-2 border-b border-slate-800">
                 <span className="font-bold text-white flex items-center gap-1.5">
-                  <Cpu className="w-3.5 h-3.5 text-sky-400" /> SIMULATION REPORT
+                  <Cpu className="w-3.5 h-3.5 text-sky-400" /> OFFICIAL GRADING REPORT
                 </span>
-                <span
-                  className={`font-bold font-mono ${
-                    simulationResult.revertsCount > 0
-                      ? "text-rose-400"
-                      : "text-emerald-400"
-                  }`}
-                >
-                  Projected: {simulationResult.totalScore} / 500 PTS
+                <span className="font-bold font-mono text-amber-400">
+                  Awarded: {currentScore} / {config.maxScore} PTS
                 </span>
               </div>
 
-              <div className="space-y-2 max-h-56 overflow-y-auto">
-                {simulationResult.steps.map((step) => (
-                  <div
-                    key={step.step}
-                    className={`p-2.5 rounded-xl border text-[11px] font-mono leading-relaxed ${
-                      step.status === "revert"
-                        ? "bg-rose-950/30 border-rose-800/40 text-rose-300"
-                        : "bg-emerald-950/30 border-emerald-800/40 text-emerald-300"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between font-bold">
-                      <span>
-                        Slot {step.step}: {step.functionCall}
-                      </span>
-                      <span>{step.tipAwarded > 0 ? `+${step.tipAwarded}` : step.tipAwarded} PTS</span>
-                    </div>
-                    <p className="text-[10px] mt-0.5 text-slate-300">{step.reason}</p>
-                  </div>
-                ))}
-              </div>
+              {executionLogs.length === 0 ? (
+                <div className="p-3 text-center text-slate-400 text-xs italic">
+                  No transactions were sequenced before settlement (0 PTS awarded).
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-64 overflow-y-auto">
+                  {executionLogs.map((log, idx) => {
+                    const tx = config.mempool.find((m) => m.id === log.txId);
+                    const isRevert = log.status === "revert";
+
+                    return (
+                      <div
+                        key={idx}
+                        className={`p-2.5 rounded-xl border text-[11px] font-mono leading-relaxed ${
+                          isRevert
+                            ? "bg-rose-950/30 border-rose-800/40 text-rose-300"
+                            : "bg-emerald-950/30 border-emerald-800/40 text-emerald-300"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between font-bold">
+                          <span>
+                            Slot {log.step || idx + 1}: {tx ? tx.functionCall : log.txId}
+                          </span>
+                          <span>
+                            {log.tipAwarded > 0 ? `+${log.tipAwarded}` : log.tipAwarded} PTS
+                          </span>
+                        </div>
+                        <p className="text-[10px] mt-0.5 text-slate-300">
+                          {log.description}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>

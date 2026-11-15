@@ -358,6 +358,7 @@ export default function PlayPage() {
             puzzleNumber={1}
             onRefreshTeam={() => fetchState(team.id)}
             isLocked={isLocked}
+            isSettled={systemState?.round4Puzzle1Settled}
           />
         )}
 
@@ -367,6 +368,7 @@ export default function PlayPage() {
             puzzleNumber={2}
             onRefreshTeam={() => fetchState(team.id)}
             isLocked={isLocked}
+            isSettled={systemState?.round4Puzzle2Settled}
           />
         )}
 

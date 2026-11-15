@@ -417,7 +417,7 @@ export default function AdminPage() {
               Batch score participants and lock inputs. Settle Round 3 grades safe vs trap allocations; Settle Round 4 validates block sequence tips.
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
               <button
                 onClick={() => handleSettle("settle_r3")}
                 disabled={loadingAction === "settle_r3"}
@@ -427,11 +427,19 @@ export default function AdminPage() {
               </button>
 
               <button
+                onClick={() => handleSettle("settle_r4")}
+                disabled={loadingAction === "settle_r4"}
+                className="py-2.5 px-3 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl text-xs font-bold transition-all shadow-glowIndigo"
+              >
+                End Round 4 & Grade
+              </button>
+
+              <button
                 onClick={() => handleSettle("settle_r4_p1")}
                 disabled={loadingAction === "settle_r4_p1"}
                 className="py-2.5 px-3 bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 rounded-xl text-xs font-bold transition-colors"
               >
-                End & Grade R4 (P1)
+                Grade R4 (P1 Only)
               </button>
 
               <button
@@ -439,7 +447,7 @@ export default function AdminPage() {
                 disabled={loadingAction === "settle_r4_p2"}
                 className="py-2.5 px-3 bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 rounded-xl text-xs font-bold transition-colors"
               >
-                End & Grade R4 (P2)
+                Grade R4 (P2 Only)
               </button>
             </div>
           </div>

@@ -14,72 +14,7 @@ export interface CasinoPool {
 export const CASINO_POOLS: CasinoPool[] = [
   {
     id: "pool_1",
-    name: "Pool #1: Timelocked Staking Escrow",
-    subtitle: "Standard ERC-4626 style vault with guaranteed principal return",
-    advertisedApy: "2.0x Yield",
-    multiplier: 2.0,
-    isSafe: true,
-    code: `// SPDX-License-Identifier: MIT
-pragma solidity ^0.8.20;
-
-contract TimelockEscrow {
-    mapping(address => uint256) public userBalances;
-    uint256 public constant MIN_LOCK = 1 hours;
-    
-    function stake(uint256 amount) external {
-        require(amount > 0, "Zero stake");
-        userBalances[msg.sender] += amount;
-    }
-    
-    function withdraw(uint256 amount) external {
-        require(userBalances[msg.sender] >= amount, "Insufficient");
-        userBalances[msg.sender] -= amount;
-        // Transferred 1:1 back to msg.sender
-    }
-}`,
-    stateVars: {
-      "Total Staked": "48,250 CHIPS",
-      "Lock Period": "None (Instant)",
-      "Audit Status": "Verified Clean",
-      "Owner Privileges": "None (Renounced)",
-    },
-  },
-  {
-    id: "pool_2",
-    name: "Pool #2: Proportional Dividend Vault",
-    subtitle: "Mathematical distribution model allocating 100% of yield to stakers",
-    advertisedApy: "2.0x Yield",
-    multiplier: 2.0,
-    isSafe: true,
-    code: `// SPDX-License-Identifier: MIT
-pragma solidity ^0.8.20;
-
-contract DividendVault {
-    mapping(address => uint256) public shares;
-    uint256 public totalShares;
-    
-    function deposit(uint256 amount) external {
-        require(amount > 0, "Invalid amount");
-        shares[msg.sender] += amount;
-        totalShares += amount;
-    }
-    
-    function claimShare(uint256 amount) external {
-        require(shares[msg.sender] >= amount, "Over claim");
-        shares[msg.sender] -= amount;
-        totalShares -= amount;
-    }
-}`,
-    stateVars: {
-      "Total Shares": "120,000 SHARES",
-      "Yield Multiplier": "2.0x Linear",
-      "Math Safety": "OpenZeppelin SafeMath",
-      "Contract Type": "Immutable Standard",
-    },
-  },
-  {
-    id: "pool_3",
-    name: "Pool #3: FlashStake Yield Fortress",
+    name: "Pool #1: FlashStake Yield Fortress",
     subtitle: "Ultra high speed yield vault with automated compounding",
     advertisedApy: "2.0x Yield (Advertised)",
     multiplier: -1.0,
@@ -112,8 +47,40 @@ contract FlashStakeYield {
     },
   },
   {
-    id: "pool_4",
-    name: "Pool #4: HyperCompounder Prime",
+    id: "pool_2",
+    name: "Pool #2: Timelocked Staking Escrow",
+    subtitle: "Standard ERC-4626 style vault with guaranteed principal return",
+    advertisedApy: "2.0x Yield",
+    multiplier: 2.0,
+    isSafe: true,
+    code: `// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract TimelockEscrow {
+    mapping(address => uint256) public userBalances;
+    uint256 public constant MIN_LOCK = 1 hours;
+    
+    function stake(uint256 amount) external {
+        require(amount > 0, "Zero stake");
+        userBalances[msg.sender] += amount;
+    }
+    
+    function withdraw(uint256 amount) external {
+        require(userBalances[msg.sender] >= amount, "Insufficient");
+        userBalances[msg.sender] -= amount;
+        // Transferred 1:1 back to msg.sender
+    }
+}`,
+    stateVars: {
+      "Total Staked": "48,250 CHIPS",
+      "Lock Period": "None (Instant)",
+      "Audit Status": "Verified Clean",
+      "Owner Privileges": "None (Renounced)",
+    },
+  },
+  {
+    id: "pool_3",
+    name: "Pool #3: HyperCompounder Prime",
     subtitle: "Algorithmic yield booster applying optimized basis-point fees",
     advertisedApy: "2.0x Yield (Advertised)",
     multiplier: -1.0,
@@ -144,6 +111,39 @@ contract HyperCompounder {
       "Protocol Fee": "0x64 (100% in decimal)",
       "Target Yield": "2.0x Gross",
       "Vulnerability": "Hidden 100% confiscation fee",
+    },
+  },
+  {
+    id: "pool_4",
+    name: "Pool #4: Proportional Dividend Vault",
+    subtitle: "Mathematical distribution model allocating 100% of yield to stakers",
+    advertisedApy: "2.0x Yield",
+    multiplier: 2.0,
+    isSafe: true,
+    code: `// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract DividendVault {
+    mapping(address => uint256) public shares;
+    uint256 public totalShares;
+    
+    function deposit(uint256 amount) external {
+        require(amount > 0, "Invalid amount");
+        shares[msg.sender] += amount;
+        totalShares += amount;
+    }
+    
+    function claimShare(uint256 amount) external {
+        require(shares[msg.sender] >= amount, "Over claim");
+        shares[msg.sender] -= amount;
+        totalShares -= amount;
+    }
+}`,
+    stateVars: {
+      "Total Shares": "120,000 SHARES",
+      "Yield Multiplier": "2.0x Linear",
+      "Math Safety": "OpenZeppelin SafeMath",
+      "Contract Type": "Immutable Standard",
     },
   },
 ];

@@ -14,11 +14,11 @@
     "announcement": "Contest staging online. Waiting for round activation."
   },
   "teams": {
-    "team_1794742025509_2nc8": {
-      "id": "team_1794742025509_2nc8",
+    "team_1794742281010_fyhu": {
+      "id": "team_1794742281010_fyhu",
       "name": "demo",
-      "accessCode": "TEAM-2655",
-      "walletAddress": "0xbdfe820f93c1d87b74c83267aabb30637e153cf4",
+      "accessCode": "TEAM-9611",
+      "walletAddress": "0x350ed8d610c4970134d8e1de34cd71b6e9a6ee4e",
       "scores": {
         "r1": 0,
         "r2": 0,
@@ -26,7 +26,7 @@
         "r4": 0,
         "total": 0
       },
-      "lastScoreTimestamp": 1794742025510,
+      "lastScoreTimestamp": 1794742281010,
       "round1": {
         "gasPriceGwei": 20,
         "vault1": {
@@ -59,7 +59,7 @@
         "terminalLogs": [
           {
             "id": "log_init",
-            "timestamp": 1794742025510,
+            "timestamp": 1794742281010,
             "message": "Connected to sandbox. Isolated environment ready for [demo].",
             "type": "info"
           }
@@ -127,12 +127,12 @@
       "action": "Joined the contest arena",
       "pointsAdded": 0,
       "round": "LOBBY",
-      "id": "act_1794742025510_qf5z",
-      "timestamp": 1794742025510
+      "id": "act_1794742281011_lsyv",
+      "timestamp": 1794742281011
     },
     {
       "id": "act_init",
-      "timestamp": 1794742021391,
+      "timestamp": 1794742275666,
       "teamName": "System",
       "action": "Contest platform deployed.",
       "pointsAdded": 0,

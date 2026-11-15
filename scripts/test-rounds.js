@@ -144,19 +144,19 @@ async function testAll() {
     console.log(`  Round 2 ${item.id} [${item.ans}] (Account Name) verified: +200 pts`);
   }
 
-  // 7. Test Round 3 (4 contracts: 2 safe, 2 unsafe)
-  console.log("=== Testing Round 3 (The Honeypot Casino with 4 contracts) ===");
-  // Team 1 allocates 250 in Safe 1 (pool_1) and 250 in Safe 2 (pool_2)
+  // 7. Test Round 3 (4 contracts: 2 safe, 2 unsafe - shuffled)
+  console.log("=== Testing Round 3 (The Honeypot Casino with 4 contracts - Shuffled) ===");
+  // Team 1 allocates 250 in Safe Pool 2 (pool_2) and 250 in Safe Pool 4 (pool_4)
   const allocRes = await fetch(`${BASE}/api/round3/allocate`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       teamId,
       allocations: {
-        pool_1: 250,
+        pool_1: 0,
         pool_2: 250,
         pool_3: 0,
-        pool_4: 0,
+        pool_4: 250,
       },
     }),
   });
@@ -171,7 +171,7 @@ async function testAll() {
   });
   const t2Data = await t2Res.json();
   const t2Id = t2Data.team.id;
-  // RiskSeeker puts 250 in Safe 1 and 250 in Unsafe Honeypot (pool_3)
+  // RiskSeeker puts 250 in Safe (pool_2) and 250 in Unsafe Honeypot (pool_1)
   await fetch(`${BASE}/api/round3/allocate`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -179,13 +179,13 @@ async function testAll() {
       teamId: t2Id,
       allocations: {
         pool_1: 250,
-        pool_2: 0,
-        pool_3: 250,
+        pool_2: 250,
+        pool_3: 0,
         pool_4: 0,
       },
     }),
   });
-  console.log("8. RiskSeeker allocated 250 safe + 250 unsafe honeypot.");
+  console.log("8. RiskSeeker allocated 250 safe (pool_2) + 250 unsafe honeypot (pool_1).");
 
   // Admin settles Round 3
   const settleRes = await fetch(`${BASE}/api/admin/settle`, {

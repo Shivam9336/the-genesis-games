@@ -181,24 +181,19 @@ contract VaultFour {
     uint256 public vaultBalance = 250 ether;
     bool public isUnlocked = false;
 
-    // HINT: The commitment hash is keccak256 of the block #0 name in lowercase ("genesis")
-    // Use previewHash("genesis") to inspect the hash output.
-    bytes32 public constant COMMITMENT = 0xae340798e98ec72093a61f5ff051f67f6264ffea4a56a6442ed53ba7d4c9d919;
+    // HINT: The commitment hash is keccak256 of the creator of Bitcoin's first name in ALL-CAPS ("SATOSHI")
+    bytes32 public constant HASH_LOCK = 0x6e268f700057088d8ec80e14ff889498ca6e2c3fb66810c9d7d242634360eacb;
 
-    function previewHash(string memory input) external pure returns (bytes32) {
-        return keccak256(abi.encodePacked(input));
-    }
-
-    function submitPassphrase(string memory phrase) external {
+    function unlockVault(string memory secretPassphrase) external {
         require(
-            keccak256(abi.encodePacked(phrase)) == COMMITMENT,
-            "Hash mismatch"
+            keccak256(abi.encodePacked(secretPassphrase)) == HASH_LOCK,
+            "Incorrect secret passphrase!"
         );
         isUnlocked = true;
     }
 
-    function drain() external {
-        require(isUnlocked, "Locked");
+    function drainFunds() external {
+        require(isUnlocked, "Vault is still locked!");
         vaultBalance = 0;
     }
 }`;
@@ -314,19 +309,18 @@ contract VaultFive {
                       {idx + 1}
                     </span>
                     <span
-                      className={`table-cell ${
-                        line.includes("// HINT")
-                          ? "text-amber-300 font-semibold bg-amber-950/25 px-1 rounded"
-                          : line.includes("require")
+                      className={`table-cell ${line.includes("// HINT")
+                        ? "text-amber-300 font-semibold bg-amber-950/25 px-1 rounded"
+                        : line.includes("require")
                           ? "text-amber-300"
                           : line.includes("function")
-                          ? "text-indigo-300 font-semibold"
-                          : line.includes("external") || line.includes("public")
-                          ? "text-sky-300"
-                          : line.includes("//")
-                          ? "text-slate-400 italic"
-                          : "text-slate-300"
-                      }`}
+                            ? "text-indigo-300 font-semibold"
+                            : line.includes("external") || line.includes("public")
+                              ? "text-sky-300"
+                              : line.includes("//")
+                                ? "text-slate-400 italic"
+                                : "text-slate-300"
+                        }`}
                     >
                       {line}
                     </span>
@@ -462,7 +456,7 @@ contract VaultFive {
                     </span>
                   </div>
                   <span className="text-[11px] text-slate-400 font-mono">
-                    Target: <code className="text-indigo-300">COMMITMENT</code>
+                    Target: <code className="text-indigo-300">HASH_LOCK</code>
                   </span>
                 </div>
               )}
@@ -636,23 +630,23 @@ contract VaultFive {
               <div className="space-y-3">
                 <div className="p-3.5 rounded-xl bg-[#141824] border border-slate-800 space-y-2">
                   <span className="text-xs font-bold text-indigo-300 font-mono">
-                    function submitPassphrase(string memory phrase) external
+                    function unlockVault(string memory secretPassphrase) external
                   </span>
                   <div className="flex items-center gap-3">
                     <input
                       type="text"
-                      placeholder="string phrase"
+                      placeholder="string secretPassphrase"
                       value={passphraseInput}
                       onChange={(e) => setPassphraseInput(e.target.value)}
                       disabled={isLocked}
                       className="flex-1 px-3 py-2 bg-black/50 border border-slate-700 rounded-xl text-xs text-white font-mono outline-none focus:border-indigo-500"
                     />
                     <button
-                      onClick={() => handleAction(4, "submitPassphrase", { phrase: passphraseInput })}
+                      onClick={() => handleAction(4, "unlockVault", { secretPassphrase: passphraseInput })}
                       disabled={isLocked || calling !== null}
                       className={ACTION_BTN_STYLE}
                     >
-                      <KeyRound className="w-3.5 h-3.5" /> submitPassphrase()
+                      <KeyRound className="w-3.5 h-3.5" /> unlockVault()
                     </button>
                   </div>
                 </div>
@@ -660,15 +654,15 @@ contract VaultFive {
                 <div className="p-3.5 rounded-xl bg-[#141824] border border-slate-800 flex items-center justify-between gap-4">
                   <div className="flex-1">
                     <span className="text-xs font-bold text-indigo-300 font-mono">
-                      function drain() external
+                      function drainFunds() external
                     </span>
                   </div>
                   <button
-                    onClick={() => handleAction(4, "drain")}
+                    onClick={() => handleAction(4, "drainFunds")}
                     disabled={isLocked || calling !== null || v4?.isDrained}
                     className={ACTION_BTN_STYLE}
                   >
-                    <Zap className="w-3.5 h-3.5" /> drain()
+                    <Zap className="w-3.5 h-3.5" /> drainFunds()
                   </button>
                 </div>
               </div>

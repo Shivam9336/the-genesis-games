@@ -51,16 +51,16 @@ async function testAll() {
   const v3Data = await v3Res.json();
   console.log("4. Round 1 Vault 3 Exploit:", v3Data.message);
 
-  // 5. Round 1: Vault 4 (submitPassphrase "genesis" + drain) -> +200 pts
+  // 5. Round 1: Vault 4 (unlockVault "SATOSHI" + drainFunds) -> +200 pts
   await fetch(`${BASE}/api/round1/action`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ teamId, vault: 4, action: "submitPassphrase", params: { phrase: "genesis" } }),
+    body: JSON.stringify({ teamId, vault: 4, action: "unlockVault", params: { secretPassphrase: "SATOSHI" } }),
   });
   const v4Res = await fetch(`${BASE}/api/round1/action`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ teamId, vault: 4, action: "drain" }),
+    body: JSON.stringify({ teamId, vault: 4, action: "drainFunds" }),
   });
   const v4Data = await v4Res.json();
   console.log("5. Round 1 Vault 4 Exploit:", v4Data.message);

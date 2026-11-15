@@ -225,35 +225,25 @@ export async function POST(req: NextRequest) {
     // ==========================================
     if (vault === 4) {
       const v4 = team.round1.vault4;
-      const targetPhrase = "genesis";
 
-      if (action === "previewHash") {
-        const input = (params?.input || "").toString().trim().toLowerCase();
-        const hash = input === targetPhrase
-          ? "0xae340798e98ec72093a61f5ff051f67f6264ffea4a56a6442ed53ba7d4c9d919"
-          : `0x${Buffer.from(input).toString("hex").padEnd(64, "0").slice(0, 64)}`;
-        addLog(`[VIEW CALL] previewHash("${input}") returned hash commitment.`, "info");
-        return NextResponse.json({ success: true, hash, team, message: `Hash computed` });
-      }
+      if (action === "unlockVault" || action === "submitPassphrase") {
+        const passphrase = (params?.secretPassphrase || params?.secretWord || params?.phrase || "").toString().trim().toUpperCase();
 
-      if (action === "submitPassphrase") {
-        const phrase = (params?.phrase || "").toString().trim().toLowerCase();
-
-        if (phrase !== targetPhrase) {
-          addLog(`[TX REVERT] submitPassphrase("${phrase}"): require(keccak256(phrase) == COMMITMENT) failed! Hash mismatch.`, "error");
-          return NextResponse.json({ error: "Execution Reverted: Hash mismatch", team }, { status: 400 });
+        if (passphrase !== "SATOSHI") {
+          addLog(`[TX REVERT] unlockVault("${passphrase}"): require(keccak256(secretPassphrase) == HASH_LOCK) failed! Incorrect passphrase.`, "error");
+          return NextResponse.json({ error: "Execution Reverted: Incorrect secret passphrase!", team }, { status: 400 });
         }
 
         v4.isUnlocked = true;
-        addLog(`[TX SUCCESS] submitPassphrase() verified! isUnlocked set to true.`, "success");
+        addLog(`[TX SUCCESS] unlockVault("SATOSHI") verified! Hash matched. isUnlocked set to true.`, "success");
         saveDatabase(db);
         return NextResponse.json({ success: true, team, message: "Passphrase accepted. Vault unlocked." });
       }
 
-      if (action === "drain") {
+      if (action === "drainFunds" || action === "drain") {
         if (!v4.isUnlocked) {
-          addLog(`[TX REVERT] drain(): require(isUnlocked) failed! Vault remains locked.`, "error");
-          return NextResponse.json({ error: "Execution Reverted: Locked", team }, { status: 400 });
+          addLog(`[TX REVERT] drainFunds(): require(isUnlocked) failed! Vault remains locked.`, "error");
+          return NextResponse.json({ error: "Execution Reverted: Vault is still locked!", team }, { status: 400 });
         }
 
         if (v4.isDrained) {
@@ -267,10 +257,10 @@ export async function POST(req: NextRequest) {
         recalculateTeamTotal(team);
         team.lastScoreTimestamp = Date.now();
 
-        addLog(`[EXPLOIT SUCCESS] drain() executed! 250 ETH drained! +200 Points awarded!`, "success");
+        addLog(`[EXPLOIT SUCCESS] drainFunds() executed! 250 ETH drained! +200 Points awarded!`, "success");
         addActivity({
           teamName: team.name,
-          action: "Solved Vault 4",
+          action: "Solved Vault 4: Passphrase Hash Lock",
           pointsAdded: 200,
           round: "ROUND_1",
         });

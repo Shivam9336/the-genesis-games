@@ -228,15 +228,15 @@ contract VaultFive {
   return (
     <div className="max-w-7xl mx-auto space-y-6 font-mono animate-fadeIn">
       {/* Header & Tabs */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 md:p-5 rounded-2xl bg-[#0e121d] border border-slate-700/70 shadow-lg">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 md:p-6 rounded-2xl bg-[#0e121d] border border-slate-700/80 shadow-xl">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-500/40 font-bold uppercase tracking-wider">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xs px-3 py-1 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-500/40 font-bold uppercase tracking-wider">
               Round 01
             </span>
-            <h1 className="text-xl font-bold text-white tracking-wide">HACK THE VAULT</h1>
+            <h1 className="text-2xl font-bold text-white tracking-wide">HACK THE VAULT</h1>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-sm text-slate-300 mt-1.5 leading-relaxed">
             Exploit 5 smart contracts in your isolated sandbox session (200 Pts each &middot; 1,000 Pts Max).
           </p>
         </div>
@@ -253,18 +253,18 @@ contract VaultFive {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as 1 | 2 | 3 | 4 | 5)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 ${activeTab === tab.id
+              className={`px-4 py-2.5 rounded-xl text-xs md:text-sm font-bold border transition-all flex items-center gap-2 ${activeTab === tab.id
                 ? "bg-indigo-600 border-indigo-400 text-white shadow-glowIndigo"
                 : "bg-[#141824] border-slate-800 text-slate-400 hover:text-white"
                 }`}
             >
               {tab.drained ? (
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
               ) : (
-                <Lock className="w-3.5 h-3.5" />
+                <Lock className="w-4 h-4" />
               )}
               <span>{tab.label}</span>
-              <span className="text-[10px] text-amber-300/80">({tab.pts}p)</span>
+              <span className="text-xs text-amber-300/90 font-mono">({tab.pts}p)</span>
             </button>
           ))}
         </div>
@@ -273,10 +273,10 @@ contract VaultFive {
       {/* Main Split Canvas */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Panel: Solidity Code Viewer (6 Cols) */}
-        <div className="lg:col-span-6 rounded-2xl bg-[#0e121d] border border-slate-700/70 overflow-hidden flex flex-col shadow-lg">
-          <div className="px-4 py-3 bg-[#141824] border-b border-slate-800 flex items-center justify-between">
-            <span className="text-xs font-bold text-indigo-300 flex items-center gap-2">
-              <Terminal className="w-4 h-4 text-indigo-400" />
+        <div className="lg:col-span-6 rounded-2xl bg-[#0e121d] border border-slate-700/80 overflow-hidden flex flex-col shadow-xl">
+          <div className="px-5 py-3.5 bg-[#141824] border-b border-slate-800 flex items-center justify-between">
+            <span className="text-sm font-bold text-indigo-300 flex items-center gap-2">
+              <Terminal className="w-4.5 h-4.5 text-indigo-400" />
               {activeTab === 1
                 ? "VaultOne.sol"
                 : activeTab === 2
@@ -287,10 +287,10 @@ contract VaultFive {
                       ? "VaultFour.sol"
                       : "VaultFive.sol"}
             </span>
-            <span className="text-[11px] text-slate-500">Read-Only Solidity Viewer</span>
+            <span className="text-xs text-slate-400 font-mono">Read-Only Solidity Viewer</span>
           </div>
 
-          <div className="p-4 flex-1 overflow-x-auto text-xs font-mono bg-black/50 text-slate-300">
+          <div className="p-4 md:p-5 flex-1 overflow-x-auto text-xs md:text-sm font-mono bg-black/60 text-slate-200">
             <pre className="leading-relaxed">
               {(activeTab === 1
                 ? vault1Code

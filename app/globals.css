@@ -6,17 +6,32 @@
   --foreground-rgb: 241, 245, 249;
 }
 
+html {
+  /* Increase global base font size for better legibility across monitors and projectors */
+  font-size: 16.5px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (min-width: 1536px) {
+  html {
+    font-size: 17.5px;
+  }
+}
+
 body {
   color: rgb(var(--foreground-rgb));
   background: radial-gradient(ellipse 90% 65% at 50% -15%, rgba(99, 102, 241, 0.12), rgba(7, 8, 13, 0.98) 75%), #07080d;
   min-height: 100vh;
   font-family: var(--font-mono), monospace;
+  font-size: 0.95rem;
+  line-height: 1.6;
 }
 
 /* Custom Sleek Scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {

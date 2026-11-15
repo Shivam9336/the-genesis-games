@@ -151,34 +151,34 @@ export default function LeaderboardPage() {
         {/* Live Leaderboard Table */}
         <div className="rounded-2xl bg-slate-900/80 backdrop-blur-xl border border-indigo-500/20 overflow-hidden shadow-2xl">
           <div className="px-6 py-4 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between">
-            <span className="text-xs font-bold text-white flex items-center gap-2">
-              <Shield className="w-4 h-4 text-indigo-400" /> Official Standings (Max 4,000 Pts)
+            <span className="text-sm font-bold text-white flex items-center gap-2">
+              <Shield className="w-5 h-5 text-indigo-400" /> Official Standings (Max 4,000 Pts)
             </span>
-            <span className="text-[11px] text-slate-400">
+            <span className="text-xs text-slate-400">
               Live Real-Time Sync &middot; Tie-breaker: earliest score timestamp
             </span>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-950/40 text-[11px] uppercase text-slate-400 border-b border-slate-800">
+            <table className="w-full text-left text-base">
+              <thead className="bg-slate-950/50 text-xs uppercase text-slate-400 border-b border-slate-800 font-bold">
                 <tr>
-                  <th className="py-3 px-5 text-center w-16">Rank</th>
-                  <th className="py-3 px-5">Participant / Team</th>
-                  <th className="py-3 px-3 text-center text-sky-400">R1 (1k)</th>
-                  <th className="py-3 px-3 text-center text-sky-400">R2 (1k)</th>
-                  <th className="py-3 px-3 text-center text-sky-400">R3 (1k)</th>
-                  <th className="py-3 px-3 text-center text-sky-400">R4 (1k)</th>
-                  <th className="py-3 px-5 text-center text-indigo-400 font-bold">
+                  <th className="py-4 px-5 text-center w-20">Rank</th>
+                  <th className="py-4 px-5">Participant / Team</th>
+                  <th className="py-4 px-4 text-center text-sky-400">R1 (1k)</th>
+                  <th className="py-4 px-4 text-center text-sky-400">R2 (1k)</th>
+                  <th className="py-4 px-4 text-center text-sky-400">R3 (1k)</th>
+                  <th className="py-4 px-4 text-center text-sky-400">R4 (1k)</th>
+                  <th className="py-4 px-6 text-center text-indigo-400 font-black">
                     Total Score
                   </th>
-                  <th className="py-3 px-5 text-right text-slate-400">Last Score Time</th>
+                  <th className="py-4 px-5 text-right text-slate-400">Last Score Time</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 font-mono text-sm">
+              <tbody className="divide-y divide-slate-800/60 font-mono text-base">
                 {leaderboard.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-12 text-center text-slate-500 text-xs">
+                    <td colSpan={8} className="py-16 text-center text-slate-400 text-sm">
                       No participants registered yet. Enter your name on the home screen to join!
                     </td>
                   </tr>
@@ -201,47 +201,47 @@ export default function LeaderboardPage() {
                             : "hover:bg-white/[0.02]"
                         }`}
                       >
-                        <td className="py-3.5 px-5 text-center font-bold">
+                        <td className="py-4 px-5 text-center font-bold">
                           {isTop1 ? (
-                            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40">
-                              <Medal className="w-4 h-4" />
+                            <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40">
+                              <Medal className="w-5 h-5" />
                             </span>
                           ) : isTop2 ? (
-                            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-300/20 text-slate-200 border border-slate-300/40">
-                              <Award className="w-4 h-4" />
+                            <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-300/20 text-slate-200 border border-slate-300/40">
+                              <Award className="w-5 h-5" />
                             </span>
                           ) : isTop3 ? (
-                            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-orange-700/20 text-orange-400 border border-orange-600/40">
-                              <Award className="w-4 h-4" />
+                            <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-orange-700/20 text-orange-400 border border-orange-600/40">
+                              <Award className="w-5 h-5" />
                             </span>
                           ) : (
-                            <span className="text-slate-400 font-mono">#{team.rank}</span>
+                            <span className="text-slate-400 font-mono text-sm">#{team.rank}</span>
                           )}
                         </td>
-                        <td className="py-3.5 px-5 font-bold text-white flex items-center gap-2">
-                          {team.name}
+                        <td className="py-4 px-5 font-bold text-white flex items-center gap-2.5">
+                          <span>{team.name}</span>
                           {isTop1 && (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
-                              <Sparkles className="w-3 h-3" /> Leader
+                            <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
+                              <Sparkles className="w-3.5 h-3.5" /> Leader
                             </span>
                           )}
                         </td>
-                        <td className="py-3.5 px-3 text-center text-slate-300">
+                        <td className="py-4 px-4 text-center text-slate-300 font-bold">
                           {team.scores.r1}
                         </td>
-                        <td className="py-3.5 px-3 text-center text-slate-300">
+                        <td className="py-4 px-4 text-center text-slate-300 font-bold">
                           {team.scores.r2}
                         </td>
-                        <td className="py-3.5 px-3 text-center text-slate-300">
+                        <td className="py-4 px-4 text-center text-slate-300 font-bold">
                           {team.scores.r3}
                         </td>
-                        <td className="py-3.5 px-3 text-center text-slate-300">
+                        <td className="py-4 px-4 text-center text-slate-300 font-bold">
                           {team.scores.r4}
                         </td>
-                        <td className="py-3.5 px-5 text-center text-indigo-400 font-black text-base">
+                        <td className="py-4 px-6 text-center text-indigo-400 font-black text-xl">
                           {team.scores.total}
                         </td>
-                        <td className="py-3.5 px-5 text-right text-xs text-slate-400 font-mono">
+                        <td className="py-4 px-5 text-right text-sm text-slate-400 font-mono">
                           {new Date(team.lastScoreTimestamp).toLocaleTimeString([], {
                             hour: "2-digit",
                             minute: "2-digit",

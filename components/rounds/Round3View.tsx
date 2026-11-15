@@ -109,44 +109,44 @@ export default function Round3View({
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 font-mono animate-fadeIn">
+    <div className="max-w-7xl mx-auto space-y-6 font-mono animate-fadeIn text-sm md:text-base">
       {/* Header Banner */}
-      <div className="p-5 rounded-2xl bg-[#0e121d] border border-slate-700/70 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="p-5 md:p-6 rounded-2xl bg-[#0e121d] border border-slate-700/80 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-500/40 font-bold uppercase tracking-wider">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xs px-3 py-1 rounded-full bg-purple-950 text-purple-300 border border-purple-500/40 font-bold uppercase tracking-wider">
               Round 03
             </span>
-            <h1 className="text-xl font-bold text-white tracking-wide">THE HONEYPOT CASINO</h1>
+            <h1 className="text-2xl font-bold text-white tracking-wide">THE HONEYPOT CASINO</h1>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-sm text-slate-300 mt-1.5 leading-relaxed">
             Audit 4 DeFi contracts with your 500 Staking Chips bankroll. 2 are safe (+2.0x points), 2 are unsafe traps (decrease winning points by -1 pt/chip).
           </p>
         </div>
 
         {isSettled ? (
-          <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex flex-col sm:flex-row sm:items-center gap-2">
+          <div className="p-3.5 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 text-xs md:text-sm font-bold flex flex-col sm:flex-row sm:items-center gap-2">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <CheckCircle2 className="w-4.5 h-4.5 text-emerald-400" />
               <span>SETTLED: {team.scores.r3} / 1,000 PTS AWARDED</span>
             </div>
-            <span className="text-[11px] text-slate-300 font-normal">
+            <span className="text-xs text-slate-300 font-normal">
               (Safe: +{safeChipsTotal * 2} | Penalty: -{unsafeChipsTotal * 1})
             </span>
           </div>
         ) : (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <button
               onClick={handleClearAll}
               disabled={isLocked}
-              className="px-3 py-1.5 rounded-xl bg-[#141824] border border-slate-700 text-slate-400 hover:text-white text-xs transition-colors"
+              className="px-4 py-2 rounded-xl bg-[#141824] border border-slate-700 text-slate-300 hover:text-white text-xs md:text-sm font-bold transition-colors"
             >
               Clear
             </button>
             <button
               onClick={handleSaveAllocations}
               disabled={isLocked || saving}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-glowPurple"
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs md:text-sm font-bold flex items-center gap-2 transition-all shadow-glowPurple"
             >
               <Save className="w-4 h-4" /> Save Portfolio
             </button>
@@ -155,31 +155,31 @@ export default function Round3View({
       </div>
 
       {saveSuccessMsg && (
-        <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2 animate-fadeIn">
+        <div className="p-3.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-300 text-sm flex items-center gap-2 animate-fadeIn font-semibold">
           <CheckCircle2 className="w-4 h-4" /> {saveSuccessMsg}
         </div>
       )}
 
       {/* Top Portfolio Bar */}
-      <div className="p-5 rounded-2xl bg-[#0e121d] border border-slate-700/70 shadow-lg grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-        <div className="p-3.5 rounded-xl bg-black/40 border border-slate-800 space-y-1">
-          <span className="text-slate-400 text-[11px] block">Total Bankroll:</span>
-          <span className="text-lg font-bold text-white flex items-center gap-1.5">
+      <div className="p-5 md:p-6 rounded-2xl bg-[#0e121d] border border-slate-700/80 shadow-lg grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="p-4 rounded-xl bg-black/50 border border-slate-800 space-y-1">
+          <span className="text-slate-400 text-xs block font-sans">Total Bankroll:</span>
+          <span className="text-xl font-bold text-white flex items-center gap-2 font-mono">
             <Coins className="w-5 h-5 text-amber-400" /> 500 CHIPS
           </span>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-black/40 border border-slate-800 space-y-1">
-          <span className="text-slate-400 text-[11px] block">Allocated Chips:</span>
-          <span className="text-lg font-bold text-purple-400 font-mono">
+        <div className="p-4 rounded-xl bg-black/50 border border-slate-800 space-y-1">
+          <span className="text-slate-400 text-xs block font-sans">Allocated Chips:</span>
+          <span className="text-xl font-bold text-purple-400 font-mono">
             {totalAllocated} / 500
           </span>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-black/40 border border-slate-800 space-y-1">
-          <span className="text-slate-400 text-[11px] block">Available to Stake:</span>
+        <div className="p-4 rounded-xl bg-black/50 border border-slate-800 space-y-1">
+          <span className="text-slate-400 text-xs block font-sans">Available to Stake:</span>
           <span
-            className={`text-lg font-bold font-mono ${
+            className={`text-xl font-bold font-mono ${
               chipsRemaining > 0 ? "text-emerald-400" : "text-slate-500"
             }`}
           >
@@ -187,9 +187,9 @@ export default function Round3View({
           </span>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-black/40 border border-slate-800 space-y-1">
-          <span className="text-slate-400 text-[11px] block">Per-Contract Cap:</span>
-          <span className="text-lg font-bold text-sky-400 font-mono">
+        <div className="p-4 rounded-xl bg-black/50 border border-slate-800 space-y-1">
+          <span className="text-slate-400 text-xs block font-sans">Per-Contract Cap:</span>
+          <span className="text-xl font-bold text-sky-400 font-mono">
             MAX 250 CHIPS
           </span>
         </div>

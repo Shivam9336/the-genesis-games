@@ -144,31 +144,31 @@ export default function Round4View({
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 font-mono animate-fadeIn">
+    <div className="max-w-7xl mx-auto space-y-6 font-mono animate-fadeIn text-sm md:text-base">
       {/* Header Banner */}
-      <div className="p-5 rounded-2xl bg-[#0e121d] border border-slate-700/70 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="p-5 md:p-6 rounded-2xl bg-[#0e121d] border border-slate-700/80 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-500/40 font-bold uppercase tracking-wider">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xs px-3 py-1 rounded-full bg-amber-950 text-amber-300 border border-amber-500/40 font-bold uppercase tracking-wider">
               Round 04 &middot; Puzzle {puzzleNumber}
             </span>
-            <h1 className="text-xl font-bold text-white tracking-wide">BLOCK BUILDER ROYALE</h1>
+            <h1 className="text-2xl font-bold text-white tracking-wide">BLOCK BUILDER ROYALE</h1>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-sm text-slate-300 mt-1.5 leading-relaxed">
             Sequence pending mempool transactions into {maxSlots} block slots to extract maximum gas tips without reverts.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-black/40 border border-slate-800 text-xs">
-            <span className="text-slate-400 block text-[10px]">CURRENT SCORE</span>
-            <span className="text-base font-bold text-amber-400 font-mono">
+          <div className="p-3 rounded-xl bg-black/50 border border-slate-800 text-xs md:text-sm">
+            <span className="text-slate-400 block text-xs font-sans">CURRENT SCORE</span>
+            <span className="text-lg font-bold text-amber-400 font-mono">
               {currentScore} / {config.maxScore} PTS
             </span>
           </div>
 
           {isSubmitted && (
-            <span className="text-xs px-3 py-1.5 rounded-xl bg-emerald-950/60 text-emerald-300 border border-emerald-500/40 font-bold flex items-center gap-1.5">
+            <span className="text-xs md:text-sm px-3.5 py-2 rounded-xl bg-emerald-950/60 text-emerald-300 border border-emerald-500/40 font-bold flex items-center gap-2 shadow-glowEmerald">
               <CheckCircle2 className="w-4 h-4" /> BLOCK LOCKED
             </span>
           )}

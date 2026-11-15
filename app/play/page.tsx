@@ -216,33 +216,33 @@ export default function PlayPage() {
   return (
     <div className="min-h-screen bg-[#07080d] text-slate-100 flex flex-col font-mono selection:bg-indigo-600 selection:text-white">
       {/* Clean Top Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-[#0d1019]/90 backdrop-blur-xl border-b border-slate-800/80 px-4 py-3">
+      <header className="sticky top-0 z-40 bg-[#0d1019]/95 backdrop-blur-xl border-b border-slate-800/80 px-4 py-3.5">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
           {/* Left: Brand & Participant Name */}
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-glowIndigo">
-                <Zap className="w-4 h-4" />
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-glowIndigo">
+                <Zap className="w-4.5 h-4.5" />
               </div>
-              <span className="font-bold text-white text-sm tracking-wider">
+              <span className="font-black text-white text-base tracking-wider">
                 GENESIS GAMES
               </span>
             </div>
 
-            <div className="flex items-center gap-2 px-3 py-1 rounded-lg bg-[#141824] border border-slate-700/60 text-xs">
-              <span className="text-slate-400 text-[11px]">Participant:</span>
-              <span className="font-bold text-indigo-400 truncate max-w-[150px]">
+            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#141824] border border-slate-700/60 text-sm">
+              <span className="text-slate-400 text-xs">Participant:</span>
+              <span className="font-bold text-indigo-400 truncate max-w-[160px]">
                 {team.name}
               </span>
             </div>
           </div>
 
           {/* Center: Status, Timer & Score */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             {/* Status Badge */}
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#141824] border border-slate-700/60 text-xs font-semibold">
-              <Radio className="w-3 h-3 text-sky-400 animate-pulse" />
-              <span className="text-slate-200 text-[11px]">
+            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#141824] border border-slate-700/60 text-xs md:text-sm font-bold">
+              <Radio className="w-3.5 h-3.5 text-sky-400 animate-pulse" />
+              <span className="text-slate-200">
                 {currentRound === "LOBBY"
                   ? "Lobby"
                   : currentRound === "ROUND_1"
@@ -260,30 +260,30 @@ export default function PlayPage() {
             </div>
 
             {/* Visual Countdown Timer */}
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#141824] border border-slate-700/60 text-xs font-mono">
-              <Clock className="w-3.5 h-3.5 text-amber-400" />
+            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#141824] border border-slate-700/60 text-sm md:text-base font-mono">
+              <Clock className="w-4 h-4 text-amber-400" />
               <span className="font-bold text-amber-300 tracking-wider">{renderTimer()}</span>
             </div>
 
             {/* Total Score Badge */}
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-950/60 border border-indigo-500/40 text-xs font-mono">
-              <Trophy className="w-3.5 h-3.5 text-amber-400" />
+            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-indigo-950/70 border border-indigo-500/40 text-sm md:text-base font-mono">
+              <Trophy className="w-4 h-4 text-amber-400" />
               <span className="font-bold text-white">
-                {team.scores.total} <span className="text-[10px] text-slate-400">/ 4,000</span>
+                {team.scores.total} <span className="text-xs text-slate-400">/ 4,000</span>
               </span>
             </div>
           </div>
 
           {/* Right: Modals & Exit */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <button
               onClick={() => {
                 playSound("click");
                 setIsCheatSheetOpen(true);
               }}
-              className="px-3 py-1.5 rounded-lg bg-[#141824] hover:bg-[#1a2030] text-sky-300 border border-sky-500/30 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+              className="px-3.5 py-2 rounded-xl bg-[#141824] hover:bg-[#1a2030] text-sky-300 border border-sky-500/30 text-xs md:text-sm font-bold flex items-center gap-1.5 transition-colors"
             >
-              <BookOpen className="w-3.5 h-3.5 text-sky-400" />
+              <BookOpen className="w-4 h-4 text-sky-400" />
               <span className="hidden sm:inline">Cheat Sheet</span>
             </button>
 
@@ -292,18 +292,18 @@ export default function PlayPage() {
                 playSound("click");
                 setIsLeaderboardOpen(true);
               }}
-              className="px-3 py-1.5 rounded-lg bg-indigo-950/50 hover:bg-indigo-900/60 text-indigo-200 border border-indigo-500/40 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+              className="px-3.5 py-2 rounded-xl bg-indigo-950/60 hover:bg-indigo-900/60 text-indigo-200 border border-indigo-500/40 text-xs md:text-sm font-bold flex items-center gap-1.5 transition-colors shadow-glowIndigo"
             >
-              <Trophy className="w-3.5 h-3.5 text-amber-400" />
+              <Trophy className="w-4 h-4 text-amber-400" />
               <span className="hidden sm:inline">Leaderboard</span>
             </button>
 
             <button
               onClick={handleLogout}
               title="Leave Arena"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-4.5 h-4.5" />
             </button>
           </div>
         </div>

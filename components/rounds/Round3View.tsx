@@ -179,9 +179,8 @@ export default function Round3View({
         <div className="p-4 rounded-xl bg-black/50 border border-slate-800 space-y-1">
           <span className="text-slate-400 text-xs block font-sans">Available to Stake:</span>
           <span
-            className={`text-xl font-bold font-mono ${
-              chipsRemaining > 0 ? "text-emerald-400" : "text-slate-500"
-            }`}
+            className={`text-xl font-bold font-mono ${chipsRemaining > 0 ? "text-emerald-400" : "text-slate-500"
+              }`}
           >
             {chipsRemaining} CHIPS
           </span>
@@ -204,15 +203,14 @@ export default function Round3View({
           return (
             <div
               key={pool.id}
-              className={`p-4 rounded-2xl bg-[#0e121d] border flex flex-col justify-between transition-all group ${
-                showTrapReveal
-                  ? pool.isSafe
-                    ? "border-emerald-500/60 bg-emerald-950/15"
-                    : "border-rose-500/60 bg-rose-950/15"
-                  : allocated > 0
+              className={`p-4 rounded-2xl bg-[#0e121d] border flex flex-col justify-between transition-all group ${showTrapReveal
+                ? pool.isSafe
+                  ? "border-emerald-500/60 bg-emerald-950/15"
+                  : "border-rose-500/60 bg-rose-950/15"
+                : allocated > 0
                   ? "border-purple-500/60 shadow-glowPurple"
                   : "border-slate-800 hover:border-slate-600"
-              }`}
+                }`}
             >
               <div>
                 {/* Header */}
@@ -222,9 +220,11 @@ export default function Round3View({
                   </span>
                   <span
                     className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                      pool.isSafe
-                        ? "bg-amber-950 text-amber-300 border border-amber-500/30"
-                        : "bg-rose-950/60 text-rose-300 border border-rose-500/30"
+                      showTrapReveal
+                        ? pool.isSafe
+                          ? "bg-emerald-950 text-emerald-300 border border-emerald-500/30"
+                          : "bg-rose-950/60 text-rose-300 border border-rose-500/30"
+                        : "bg-purple-950/60 text-purple-300 border border-purple-500/30"
                     }`}
                   >
                     {showTrapReveal
@@ -243,11 +243,10 @@ export default function Round3View({
                 {/* Audit Reveal Mode (When Round Settled) */}
                 {showTrapReveal && (
                   <div
-                    className={`mt-3 p-2.5 rounded-xl text-[11px] font-bold border ${
-                      pool.isSafe
-                        ? "bg-emerald-950/40 border-emerald-500/40 text-emerald-300"
-                        : "bg-rose-950/40 border-rose-500/40 text-rose-300"
-                    }`}
+                    className={`mt-3 p-2.5 rounded-xl text-[11px] font-bold border ${pool.isSafe
+                      ? "bg-emerald-950/40 border-emerald-500/40 text-emerald-300"
+                      : "bg-rose-950/40 border-rose-500/40 text-rose-300"
+                      }`}
                   >
                     <div className="flex items-center gap-1.5">
                       {pool.isSafe ? (

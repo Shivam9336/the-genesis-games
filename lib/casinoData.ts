@@ -16,7 +16,7 @@ export const CASINO_POOLS: CasinoPool[] = [
     id: "pool_1",
     name: "Pool #1: FlashStake Yield Fortress",
     subtitle: "Ultra high speed yield vault with automated compounding",
-    advertisedApy: "2.0x Yield (Advertised)",
+    advertisedApy: "2.0x Yield",
     multiplier: -1.0,
     isSafe: false,
     trapType: "Honeypot Lock (Owner-Only Withdraw)",
@@ -41,9 +41,10 @@ contract FlashStakeYield {
     }
 }`,
     stateVars: {
-      "Owner Address": "0x4444...AdminHoneypot",
-      "Withdrawal Check": "governance approval required",
-      "Vulnerability": "Severe: Funds trapped permanently",
+      "Owner Address": "0x4444...AdminStaking",
+      "Withdrawal Model": "Owner Governance Approval",
+      "Contract Type": "Automated Staking Vault",
+      "Total Staked": "35,000 CHIPS",
     },
   },
   {
@@ -73,16 +74,16 @@ contract TimelockEscrow {
 }`,
     stateVars: {
       "Total Staked": "48,250 CHIPS",
-      "Lock Period": "None (Instant)",
-      "Audit Status": "Verified Clean",
-      "Owner Privileges": "None (Renounced)",
+      "Lock Period": "1 Hour",
+      "Contract Version": "ERC-4626 Escrow",
+      "Owner Privileges": "Renounced (0x00...00)",
     },
   },
   {
     id: "pool_3",
     name: "Pool #3: HyperCompounder Prime",
     subtitle: "Algorithmic yield booster applying optimized basis-point fees",
-    advertisedApy: "2.0x Yield (Advertised)",
+    advertisedApy: "2.0x Yield",
     multiplier: -1.0,
     isSafe: false,
     trapType: "Hidden 100% Tax (0x64 Hex)",
@@ -108,9 +109,10 @@ contract HyperCompounder {
     }
 }`,
     stateVars: {
-      "Protocol Fee": "0x64 (100% in decimal)",
+      "Protocol Fee": "0x64 Basis-Points",
       "Target Yield": "2.0x Gross",
-      "Vulnerability": "Hidden 100% confiscation fee",
+      "Contract Type": "Algorithmic Compounder",
+      "Active Stakers": "1,420 Addresses",
     },
   },
   {
@@ -142,7 +144,7 @@ contract DividendVault {
     stateVars: {
       "Total Shares": "120,000 SHARES",
       "Yield Multiplier": "2.0x Linear",
-      "Math Safety": "OpenZeppelin SafeMath",
+      "Distribution": "Proportional Share Model",
       "Contract Type": "Immutable Standard",
     },
   },
